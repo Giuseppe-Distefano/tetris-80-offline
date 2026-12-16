@@ -1,0 +1,59 @@
+# Tetris '80 — Offline Android Edition
+
+**Release Version:** `0.0.1`  
+**Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
+
+> [!IMPORTANT]
+> **Disclaimer — Vibe Coding:**  
+> All code, tests, architecture, and documentation in this repository were created entirely through **vibe coding** using **Gemini Carbon** and **Gemini Neon**.
+
+---
+
+## Overview
+
+**Tetris '80** is a clean, lightweight, offline-only Android smartphone app built to faithfully recreate the gameplay dynamics and scoring rules of the classic 1980s Tetris (1989 Nintendo standard), paired with a modern, battery-friendly dark OLED interface and responsive touchscreen controls.
+
+Designed for personal sideloading (`~1.2 MB` release APK), it requires no internet access, no Play Services, and contains no audio assets or heavyweight game-engine runtimes.
+
+---
+
+## Key Features
+
+### Classic 1980s Gameplay & Scoring
+- **Authentic 1980s Scoring:** `40 / 100 / 300 / 1200 × (level + 1)` for 1, 2, 3, and 4 simultaneous lines (*Tetris*), plus `+1` per cell soft-dropped.
+- **Selectable Starting Speed (Level 0–19):** Start calmly at Level 0 (`800 ms/row`) or jump straight into high-speed play up to Level 19 (`33 ms/row`), advancing automatically every 10 cleared lines along the classic NES gravity curve.
+- **Lock Delay:** A `500 ms` grace window upon landing lets you slide horizontally or rotate before the piece locks (with a move-reset cap to prevent infinite stalling).
+- **Next 3 Preview:** Displays the next three upcoming tetrominoes in order.
+
+### Ergonomic Portrait Layout & Touch Controls
+- **Right Side:** Pause button at the top-right and the `10 × 20` game grid aligned on the right.
+- **Left Side:** Next 3 block queue, Level / Lines / Active Timer readout, and Current Score + All-Time Best anchored at the bottom-left.
+- **Intuitive Gestures:**
+  - **Swipe / drag left or right:** Move the falling piece horizontally (supports both single flicks and smooth column-by-column dragging).
+  - **Swipe down:** Accelerate fall speed (*Soft Drop*).
+  - **Tap on grid or swipe up:** Rotate the piece 90° clockwise.
+  - **Optional Hard Drop:** Fast downward flick for instant drop (toggleable in Settings).
+
+### Offline Quality-of-Life Features
+- **Pause Menu & Save/Resume:** Choose to *Resume*, *Abandon & Save State* (prompting to resume or start fresh next time), or *Abandon Without Saving*.
+- **Emergency Background Auto-Save:** Automatically pauses and atomically snapshots an active game if a call arrives, the screen locks, or Android backgrounds the app.
+- **Completed-Match History & Extended Stats:** Records only finished games (*Game Over*) in local SQLite (Room), tracking **start date/time**, **effective active gameplay duration in seconds** (excluding pauses and saved breaks), score, start/reached levels, lines cleared, and *Tetris* count/rate.
+- **Local JSON Backup (Export / Import):** Export and re-import your match history with automatic duplicate detection—ideal for switching phones without cloud sync.
+- **Calibrated Haptic Feedback & Optional Ghost Piece:** Toggleable directly from Home or the Pause menu.
+
+---
+
+## Tech Stack
+
+- **Kotlin 2.1** & **Jetpack Compose** (`Canvas` 2D hardware-accelerated rendering)
+- **Room (SQLite)** with KSP for match history
+- **Jetpack DataStore** for lightweight preferences
+- **Kotlinx Serialization** for atomic saved-state snapshots and JSON history backups
+- **JUnit 4 & Kotlinx Coroutines Test** for pure-JVM engine, persistence, and 50-game fuzz stress tests
+
+---
+
+## Documentation
+
+- **Build, Test, Emulator & Sideloading Guide:** [DEVELOPMENT.md](DEVELOPMENT.md)
+- **Technical Architecture & Engine Specification:** [docs/TECHNICAL_DOCS.md](docs/TECHNICAL_DOCS.md)
