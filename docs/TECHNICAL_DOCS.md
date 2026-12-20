@@ -117,7 +117,7 @@ Voluntary drop points:
 - **Optional Hard Drop**: `+1` point per row dropped instantaneously (kept at parity with classic Soft Drop scoring so scores remain comparable regardless of whether Hard Drop is enabled).
 
 ### 2.6 Lock Delay, Step-Reset & Active Gameplay Timer (`TetrisEngine.kt`)
-- **Lock Delay**: Once a piece touches the floor or stack (`isGrounded == true`), a **500 ms** lock window begins, allowing horizontal slides or clockwise rotations before locking.
+- **Lock Delay & Blocked-Spawn Grace Window**: Once a piece touches the floor or stack (`isGrounded == true`), a **500 ms** lock window begins, allowing horizontal slides or clockwise rotations before locking. Similarly, when the top of the board is nearly full and a newly spawned piece overlaps existing blocks (`isSpawnBlocked == true`), the engine grants the same **500 ms** grace window to slide or rotate the piece into an open column before triggering *Game Over*.
 - **Reset Cap & Step-Reset**: Valid adjustments while grounded reset the 500 ms timer up to `MAX_LOCK_RESETS = 8` times per lowest row reached, preventing infinite stalling. If the piece slides off a ledge to a strictly lower row, the reset counter refreshes for the new landing level.
 - **Active Gameplay Timer (`activeElapsedMs`)**: Driven strictly by frame deltas (`dtMs`, capped at `100 ms` per frame) inside `TetrisEngine.tick(dtMs)` only while in `RUNNING` or `LINE_CLEAR` phases. Pauses, background suspension, and saved-state gaps never inflate gameplay duration.
 
@@ -137,7 +137,7 @@ Voluntary drop points:
 ### 3.2 Touch Controls (`GameScreen.kt`)
 - **Horizontal Swipe / Continuous Drag (Left / Right)**: Continuously shifts the piece column-by-column as the finger moves by one grid column width (`boardWidthPx / 10`), with a quick horizontal flick fallback for short rapid swipes.
 - **Swipe Down**: Activates continuous **Soft Drop** (`28 ms/row`) while held.
-- **Optional Hard Drop** *(disabled by default; toggleable in Settings)*: Triggered by a fast, short downward vertical flick (`duration <= 185 ms`, predominantly vertical velocity).
+- **Optional Hard Drop** *(disabled by default; toggleable in Settings)*: Triggered by a brisk downward swipe & release (`TouchGestureClassifier`), with vertical axis locking to prevent slight thumb curvature from shifting the piece sideways or cancelling the drop. Holding the finger down engages continuous Soft Drop instead.
 - **Tap on Grid or Swipe Up**: Rotates the active piece **90° clockwise**.
 
 ---

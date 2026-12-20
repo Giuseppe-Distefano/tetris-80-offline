@@ -232,11 +232,13 @@ class EngineStressAndEdgeCaseTest {
                     for ((c, r) in active.absoluteCells()) {
                         assertTrue("Col out of bounds: $c", c in 0 until Board.WIDTH)
                         assertTrue("Row out of bounds: $r", r in 0 until Board.TOTAL_HEIGHT)
-                        assertEquals(
-                            "Active piece overlaps locked cell at ($c,$r)",
-                            0,
-                            st.boardCells[r * Board.WIDTH + c]
-                        )
+                        if (!st.isSpawnBlocked) {
+                            assertEquals(
+                                "Active piece overlaps locked cell at ($c,$r)",
+                                0,
+                                st.boardCells[r * Board.WIDTH + c]
+                            )
+                        }
                     }
                 }
             }
@@ -248,5 +250,102 @@ class EngineStressAndEdgeCaseTest {
             )
             assertTrue(engine.currentUiState().activeElapsedMs > 0L)
         }
+    }
+
+    @Test
+    fun `blocked spawn grants 500ms grace window before game over`() {
+        val board = Board()
+        // Riempie le colonne centrali 3..6 fino alla cima (righe 0..21), lasciando libere 0..2 e 7..9
+        for (r in 0 until Board.TOTAL_HEIGHT) {
+            for (c in 3..6) {
+                board.setCell(c, r, TetrominoType.J.id)
+            }
+        }
+        // Lascia spazio per far bloccare un pezzo O in col 0..1 sul fondo (riga 20..21)
+        val engine = TetrisEngine(Random(10))
+        engine.restoreFromSnapshot(
+            EngineSnapshot(
+                startedAtEpochMs = 1_000L,
+                activeElapsedMs = 5_000L,
+                startLevel = 0,
+                currentLevel = 0,
+                score = 0,
+                linesCleared = 0,
+                tetrisCount = 0,
+                boardCells = board.toIntList(),
+                activePieceType = TetrominoType.O,
+                activeCol = -1, // O occupa col+1..col+2 -> col 0..1
+                activeRow = 20,
+                activeRotation = 0,
+                nextThree = listOf(TetrominoType.O, TetrominoType.T, TetrominoType.I)
+            )
+        )
+
+        // Blocca il pezzo O -> spawna il nuovo pezzo O al centro sopra la torre piena
+        val lockEvents = engine.hardDrop()
+        assertTrue(lockEvents.contains(EngineEvent.LOCKED))
+        assertTrue("Game must NOT end immediately on blocked spawn", !lockEvents.contains(EngineEvent.GAME_OVER))
+
+        val spawnedState = engine.currentUiState()
+        assertEquals(GamePhase.RUNNING, spawnedState.phase)
+        assertTrue(spawnedState.isSpawnBlocked)
+        assertTrue(spawnedState.isGrounded)
+        assertNotNull(spawnedState.activePiece)
+
+        // Dopo 400ms senza mosse è ancora vivo!
+        repeat(4) { engine.tick(100L) }
+        assertEquals(GamePhase.RUNNING, engine.currentUiState().phase)
+
+        // Al raggiungimento dei 500ms senza aver trovato una posizione libera -> Game Over
+        val overEvents = engine.tick(100L)
+        assertTrue(overEvents.contains(EngineEvent.GAME_OVER))
+        assertEquals(GamePhase.GAME_OVER, engine.currentUiState().phase)
+    }
+
+    @Test
+    fun `player can rescue a blocked spawn piece by sliding it into an open side column within 500ms`() {
+        val board = Board()
+        // Torre centrale piena in colonne 3..6, ma colonne 0..2 completamente vuote!
+        for (r in 0 until Board.TOTAL_HEIGHT) {
+            for (c in 3..6) {
+                board.setCell(c, r, TetrominoType.Z.id)
+            }
+        }
+        val engine = TetrisEngine(Random(20))
+        engine.restoreFromSnapshot(
+            EngineSnapshot(
+                startedAtEpochMs = 1_000L,
+                activeElapsedMs = 2_000L,
+                startLevel = 0,
+                currentLevel = 0,
+                score = 0,
+                linesCleared = 0,
+                tetrisCount = 0,
+                boardCells = board.toIntList(),
+                activePieceType = TetrominoType.O,
+                activeCol = 6, // col 7..8 libere
+                activeRow = 20,
+                activeRotation = 0,
+                nextThree = listOf(TetrominoType.O, TetrominoType.T, TetrominoType.L)
+            )
+        )
+
+        engine.hardDrop()
+        assertTrue(engine.currentUiState().isSpawnBlocked)
+        assertEquals(GamePhase.RUNNING, engine.currentUiState().phase)
+
+        // Entro 300ms il giocatore sposta il blocco O di 3 colonne a sinistra (da col 3 -> col 0 -> celle 1..2 libere!)
+        engine.tick(100L)
+        engine.moveHorizontal(-1)
+        engine.tick(100L)
+        engine.moveHorizontal(-1)
+        engine.tick(100L)
+        engine.moveHorizontal(-1)
+
+        val rescued = engine.currentUiState()
+        assertEquals(GamePhase.RUNNING, rescued.phase)
+        assertTrue("Piece moved into open column must no longer be spawn-blocked", !rescued.isSpawnBlocked)
+        assertTrue("Piece above open well should be falling freely", !rescued.isGrounded)
+        assertNotNull(rescued.ghostRow)
     }
 }

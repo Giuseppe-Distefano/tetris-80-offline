@@ -28,6 +28,7 @@ class TetrisEngine(
     private var gravityAccumulatorMs: Long = 0L
     private var lineClearTimerMs: Long = 0L
     private var isGrounded: Boolean = false
+    private var isSpawnBlocked: Boolean = false
     private var lockTimerMs: Long = 0L
     private var lockResetCount: Int = 0
     private var lowestRowReached: Int = SPAWN_ROW
@@ -81,10 +82,17 @@ class TetrisEngine(
         )
         if (board.isValidPosition(restoredPiece)) {
             activePiece = restoredPiece
+            isSpawnBlocked = false
             phase = GamePhase.RUNNING
             updateGroundedState()
+        } else if (board.isWithinBounds(restoredPiece)) {
+            activePiece = restoredPiece
+            isSpawnBlocked = true
+            isGrounded = true
+            phase = GamePhase.RUNNING
         } else {
             activePiece = null
+            isSpawnBlocked = false
             phase = GamePhase.GAME_OVER
         }
     }
@@ -114,6 +122,21 @@ class TetrisEngine(
         if (phase != GamePhase.RUNNING || deltaCol == 0) return null
         val piece = activePiece ?: return null
         val candidate = piece.moved(dCol = deltaCol)
+
+        if (isSpawnBlocked) {
+            if (!board.isWithinBounds(candidate)) return null
+            activePiece = candidate
+            if (board.isValidPosition(candidate)) {
+                isSpawnBlocked = false
+                lowestRowReached = candidate.row
+                lockResetCount = 0
+                onPieceAdjustedWhileGrounded()
+            } else {
+                refreshLockDelayWhileBlocked()
+            }
+            return EngineEvent.MOVED
+        }
+
         if (!board.isValidPosition(candidate)) return null
 
         activePiece = candidate
@@ -124,6 +147,31 @@ class TetrisEngine(
     fun rotateClockwise(): EngineEvent? {
         if (phase != GamePhase.RUNNING) return null
         val piece = activePiece ?: return null
+
+        if (isSpawnBlocked) {
+            // 1. Prova prima a trovare una rotazione in una posizione valida (senza sovrapposizioni)
+            for (kickDx in piece.type.wallKickOffsets()) {
+                val candidate = piece.rotatedClockwise(kickDx = kickDx)
+                if (board.isValidPosition(candidate)) {
+                    activePiece = candidate
+                    isSpawnBlocked = false
+                    lowestRowReached = candidate.row
+                    lockResetCount = 0
+                    onPieceAdjustedWhileGrounded()
+                    return EngineEvent.ROTATED
+                }
+            }
+            // 2. Altrimenti consente comunque la rotazione entro i bordi durante la finestra di 500 ms
+            for (kickDx in piece.type.wallKickOffsets()) {
+                val candidate = piece.rotatedClockwise(kickDx = kickDx)
+                if (board.isWithinBounds(candidate)) {
+                    activePiece = candidate
+                    refreshLockDelayWhileBlocked()
+                    return EngineEvent.ROTATED
+                }
+            }
+            return null
+        }
 
         for (kickDx in piece.type.wallKickOffsets()) {
             val candidate = piece.rotatedClockwise(kickDx = kickDx)
@@ -143,6 +191,10 @@ class TetrisEngine(
     fun hardDrop(): List<EngineEvent> {
         if (phase != GamePhase.RUNNING) return emptyList()
         val piece = activePiece ?: return emptyList()
+        if (isSpawnBlocked) {
+            softDropActive = false
+            return triggerGameOver()
+        }
         val ghostRow = board.computeGhostRow(piece)
         val distance = (ghostRow - piece.row).coerceAtLeast(0)
         if (distance > 0) {
@@ -174,6 +226,15 @@ class TetrisEngine(
 
         val events = mutableListOf<EngineEvent>()
         val piece = activePiece ?: return events
+
+        if (isSpawnBlocked) {
+            isGrounded = true
+            lockTimerMs += clampedDt
+            if (lockTimerMs >= ClassicRules.LOCK_DELAY_MS) {
+                events.addAll(triggerGameOver())
+            }
+            return events
+        }
 
         val canFall = board.isValidPosition(piece.moved(dRow = 1))
         if (!canFall) {
@@ -225,7 +286,7 @@ class TetrisEngine(
 
     fun currentUiState(): EngineUiState {
         val piece = activePiece
-        val ghostRow = if (piece != null && phase != GamePhase.GAME_OVER) {
+        val ghostRow = if (piece != null && !isSpawnBlocked && phase != GamePhase.GAME_OVER) {
             board.computeGhostRow(piece)
         } else {
             null
@@ -244,7 +305,8 @@ class TetrisEngine(
             startedAtEpochMs = startedAtEpochMs,
             activeElapsedMs = activeElapsedMs,
             phase = phase,
-            isGrounded = isGrounded
+            isGrounded = isGrounded,
+            isSpawnBlocked = isSpawnBlocked
         )
     }
 
@@ -347,29 +409,68 @@ class TetrisEngine(
         return events
     }
 
+    private fun refreshLockDelayWhileBlocked() {
+        isGrounded = true
+        if (lockResetCount < ClassicRules.MAX_LOCK_RESETS) {
+            lockTimerMs = 0L
+            lockResetCount++
+        }
+    }
+
+    private fun triggerGameOver(): List<EngineEvent> {
+        activePiece = null
+        isSpawnBlocked = false
+        isGrounded = false
+        softDropActive = false
+        phase = GamePhase.GAME_OVER
+        return listOf(EngineEvent.GAME_OVER)
+    }
+
     private fun spawnNextPiece(): Boolean {
         val nextType = generator.nextPiece()
-        val spawned = ActivePiece(
+        val standardSpawn = ActivePiece(
             type = nextType,
             col = SPAWN_COL,
             row = SPAWN_ROW,
             rotation = 0
         )
+        val upperBufferSpawn = ActivePiece(
+            type = nextType,
+            col = SPAWN_COL,
+            row = 0,
+            rotation = 0
+        )
         resetPieceTimers()
-        return if (board.isValidPosition(spawned)) {
-            activePiece = spawned
-            updateGroundedState()
-            true
-        } else {
-            activePiece = null
-            phase = GamePhase.GAME_OVER
-            false
+        return when {
+            board.isValidPosition(standardSpawn) -> {
+                activePiece = standardSpawn
+                isSpawnBlocked = false
+                updateGroundedState()
+                true
+            }
+            board.isValidPosition(upperBufferSpawn) -> {
+                activePiece = upperBufferSpawn
+                lowestRowReached = 0
+                isSpawnBlocked = false
+                updateGroundedState()
+                true
+            }
+            else -> {
+                // Concede al giocatore la finestra di 500 ms (lock delay) per spostare
+                // o ruotare quest'ultimo blocco in uno spazio libero prima del Game Over.
+                activePiece = standardSpawn
+                isSpawnBlocked = true
+                isGrounded = true
+                lockTimerMs = 0L
+                true
+            }
         }
     }
 
     private fun resetPieceTimers() {
         gravityAccumulatorMs = 0L
         isGrounded = false
+        isSpawnBlocked = false
         lockTimerMs = 0L
         lockResetCount = 0
         lowestRowReached = activePiece?.row ?: SPAWN_ROW

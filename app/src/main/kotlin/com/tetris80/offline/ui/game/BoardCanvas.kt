@@ -97,7 +97,7 @@ fun BoardCanvas(
             }
         }
 
-        // 4. Blocco attivo in caduta
+        // 4. Blocco attivo in caduta (con bordo di avviso se in finestra di grazia allo spawn)
         if (active != null) {
             val color = TetrisColors.tetrominoColor(active.type.id)
             for (offset in active.type.cells(active.rotation)) {
@@ -111,8 +111,18 @@ fun BoardCanvas(
                         cellW = cellW,
                         cellH = cellH,
                         baseColor = color,
-                        alpha = if (state.isGrounded) 0.88f else 1f
+                        alpha = if (state.isGrounded) 0.90f else 1f
                     )
+                    if (state.isSpawnBlocked) {
+                        val pad = (minOf(cellW, cellH) * 0.06f).coerceAtLeast(1f)
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.85f),
+                            topLeft = Offset(c * cellW + pad, visRow * cellH + pad),
+                            size = Size((cellW - pad * 2f).coerceAtLeast(2f), (cellH - pad * 2f).coerceAtLeast(2f)),
+                            cornerRadius = CornerRadius(minOf(cellW, cellH) * 0.16f),
+                            style = Stroke(width = 2.5f)
+                        )
+                    }
                 }
             }
         }

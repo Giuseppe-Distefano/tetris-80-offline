@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.1`  
+**Release Version:** `0.0.2`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]
@@ -22,7 +22,7 @@ Designed for personal sideloading (`~1.2 MB` release APK), it requires no intern
 ### Classic 1980s Gameplay & Scoring
 - **Authentic 1980s Scoring:** `40 / 100 / 300 / 1200 × (level + 1)` for 1, 2, 3, and 4 simultaneous lines (*Tetris*), plus `+1` per cell soft-dropped.
 - **Selectable Starting Speed (Level 0–19):** Start calmly at Level 0 (`800 ms/row`) or jump straight into high-speed play up to Level 19 (`33 ms/row`), advancing automatically every 10 cleared lines along the classic NES gravity curve.
-- **Lock Delay:** A `500 ms` grace window upon landing lets you slide horizontally or rotate before the piece locks (with a move-reset cap to prevent infinite stalling).
+- **Lock Delay & Spawn Grace Window:** A `500 ms` grace window upon landing—and also when a newly spawned piece overlaps a nearly full stack—lets you slide horizontally or rotate into an open spot before locking or triggering *Game Over* (with a move-reset cap to prevent infinite stalling).
 - **Next 3 Preview:** Displays the next three upcoming tetrominoes in order.
 
 ### Ergonomic Portrait Layout & Touch Controls

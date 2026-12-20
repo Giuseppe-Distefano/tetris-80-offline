@@ -250,19 +250,23 @@ fun GameScreen(
                             if (size.width > 0) gridWidthPx = size.width.toFloat()
                         }
                         .pointerInput(Unit) {
+                            val densityScale = density.density.coerceAtLeast(1f)
                             val touchSlopPx = with(density) { 12.dp.toPx() }
-                            val hardDropVelocityPxPerSec = with(density) { 1650.dp.toPx() }
-                            val quickFlickVelocityPxPerSec = with(density) { 450.dp.toPx() }
+                            val quickFlickVelocityPxPerSec =
+                                TouchGestureClassifier.QUICK_FLICK_HORIZONTAL_DP * densityScale
 
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val downTimeMs = down.uptimeMillis
                                 val startPos = down.position
                                 var lastPos = startPos
+                                var lastTimeMs = downTimeMs
                                 var residualDx = 0f
+                                var axis = GestureAxis.UNDECIDED
                                 var movedHorizontally = false
                                 var rotatedBySwipeUp = false
                                 var softDropStarted = false
+                                var peakDownVelocityPxPerSec = 0f
 
                                 val stepPx = (gridWidthPx / Board.WIDTH).coerceAtLeast(
                                     with(density) { 22.dp.toPx() }
@@ -273,8 +277,18 @@ fun GameScreen(
                                     val change = event.changes.firstOrNull { it.id == down.id }
                                         ?: break
 
+                                    val nowMs = change.uptimeMillis
+                                    val frameDtMs = (nowMs - lastTimeMs).coerceAtLeast(1L)
+                                    val delta = change.position - lastPos
+                                    if (delta.y > 0f && frameDtMs >= 4L) {
+                                        val sampleVel = (delta.y / frameDtMs) * 1000f
+                                        if (sampleVel > peakDownVelocityPxPerSec) {
+                                            peakDownVelocityPxPerSec = sampleVel
+                                        }
+                                    }
+
                                     if (!change.pressed) {
-                                        val elapsedMs = (change.uptimeMillis - downTimeMs).coerceAtLeast(1L)
+                                        val elapsedMs = (nowMs - downTimeMs).coerceAtLeast(1L)
                                         val totalDx = change.position.x - startPos.x
                                         val totalDy = change.position.y - startPos.y
                                         val totalDist = hypot(totalDx, totalDy)
@@ -283,23 +297,28 @@ fun GameScreen(
                                             controller.setSoftDrop(false)
                                         }
 
-                                        val verticalVelocity = (totalDy / elapsedMs) * 1000f
                                         val horizontalVelocity = (totalDx / elapsedMs) * 1000f
 
                                         when {
-                                            // 1. Hard Drop opzionale su flick rapido verticale verso il basso
-                                            currentSettings.hardDropEnabled &&
-                                                !movedHorizontally &&
-                                                !rotatedBySwipeUp &&
-                                                elapsedMs <= 185L &&
-                                                totalDy > stepPx * 1.7f &&
-                                                totalDy > abs(totalDx) * 2.1f &&
-                                                verticalVelocity >= hardDropVelocityPxPerSec -> {
+                                            // 1. Hard Drop opzionale su swipe rapido verso il basso
+                                            TouchGestureClassifier.shouldTriggerHardDrop(
+                                                hardDropEnabled = currentSettings.hardDropEnabled,
+                                                axis = axis,
+                                                movedHorizontally = movedHorizontally,
+                                                rotatedBySwipeUp = rotatedBySwipeUp,
+                                                totalDx = totalDx,
+                                                totalDy = totalDy,
+                                                elapsedMs = elapsedMs,
+                                                peakDownVelocityPxPerSec = peakDownVelocityPxPerSec,
+                                                stepPx = stepPx,
+                                                density = densityScale
+                                            ) -> {
                                                 controller.hardDrop(currentDbBest)
                                             }
 
                                             // 2. Tap rapido sulla griglia -> Rotazione oraria
-                                            !movedHorizontally &&
+                                            axis == GestureAxis.UNDECIDED &&
+                                                !movedHorizontally &&
                                                 !rotatedBySwipeUp &&
                                                 !softDropStarted &&
                                                 elapsedMs <= 240L &&
@@ -308,7 +327,8 @@ fun GameScreen(
                                             }
 
                                             // 3. Micro-flick orizzontale rapido (< 1 cella ma deciso)
-                                            !movedHorizontally &&
+                                            axis != GestureAxis.VERTICAL_DOWN &&
+                                                !movedHorizontally &&
                                                 !rotatedBySwipeUp &&
                                                 !softDropStarted &&
                                                 abs(totalDx) > touchSlopPx &&
@@ -320,52 +340,58 @@ fun GameScreen(
                                         break
                                     }
 
-                                    val delta = change.position - lastPos
                                     lastPos = change.position
+                                    lastTimeMs = nowMs
+                                    val elapsedSoFarMs = nowMs - downTimeMs
                                     val totalDx = change.position.x - startPos.x
                                     val totalDy = change.position.y - startPos.y
 
                                     // Swipe verso l'alto -> Rotazione oraria immediata
-                                    if (!rotatedBySwipeUp &&
-                                        !movedHorizontally &&
-                                        !softDropStarted &&
-                                        totalDy < -stepPx * 0.95f &&
-                                        abs(totalDy) > abs(totalDx) * 1.3f
+                                    if (axis == GestureAxis.UNDECIDED &&
+                                        TouchGestureClassifier.isVerticalUpIntent(totalDx, totalDy, stepPx)
                                     ) {
+                                        axis = GestureAxis.VERTICAL_UP
                                         rotatedBySwipeUp = true
                                         controller.rotateClockwise()
                                         change.consume()
                                         continue
                                     }
 
-                                    // Swipe verso il basso -> Soft Drop continuo finché tieni il dito
-                                    if (!rotatedBySwipeUp &&
-                                        !softDropStarted &&
-                                        totalDy > stepPx * 0.9f &&
-                                        totalDy > abs(totalDx) * 1.35f
+                                    // Blocca l'asse in discesa verticale per impedire derive laterali durante lo swipe giù
+                                    if (axis == GestureAxis.UNDECIDED &&
+                                        TouchGestureClassifier.isVerticalDownIntent(totalDx, totalDy, stepPx)
                                     ) {
-                                        softDropStarted = true
-                                        controller.setSoftDrop(true)
+                                        axis = GestureAxis.VERTICAL_DOWN
+                                    }
+
+                                    if (axis == GestureAxis.VERTICAL_DOWN) {
+                                        // Con Hard Drop attivo attende 120 ms prima del Soft Drop, così uno swipe
+                                        // rapido posiziona istantaneamente il blocco senza incertezze.
+                                        val canEngageSoftDrop = !currentSettings.hardDropEnabled ||
+                                            elapsedSoFarMs >= TouchGestureClassifier.SOFT_DROP_HOLD_DELAY_MS
+                                        if (!softDropStarted && canEngageSoftDrop) {
+                                            softDropStarted = true
+                                            controller.setSoftDrop(true)
+                                        } else if (softDropStarted && delta.y < -stepPx * 0.45f) {
+                                            softDropStarted = false
+                                            controller.setSoftDrop(false)
+                                        }
                                         change.consume()
                                         continue
                                     }
 
-                                    // Se stai facendo soft drop ma trascini verso l'alto, rilascia soft drop
-                                    if (softDropStarted && delta.y < -stepPx * 0.45f) {
-                                        softDropStarted = false
-                                        controller.setSoftDrop(false)
-                                    }
-
                                     // Trascinamento orizzontale continuo cella per cella
-                                    if (!rotatedBySwipeUp && abs(delta.x) > 0f) {
+                                    if (axis != GestureAxis.VERTICAL_UP && abs(delta.x) > 0f) {
                                         residualDx += delta.x
                                         while (residualDx >= stepPx) {
                                             residualDx -= stepPx
+                                            axis = GestureAxis.HORIZONTAL
                                             movedHorizontally = true
                                             controller.moveHorizontal(1)
                                         }
                                         while (residualDx <= -stepPx) {
                                             residualDx += stepPx
+                                            axis = GestureAxis.HORIZONTAL
                                             movedHorizontally = true
                                             controller.moveHorizontal(-1)
                                         }

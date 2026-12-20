@@ -28,6 +28,17 @@ class Board(
         cells.fill(0)
     }
 
+    fun isWithinBounds(piece: ActivePiece): Boolean {
+        for (offset in piece.type.cells(piece.rotation)) {
+            val c = piece.col + offset.dx
+            val r = piece.row + offset.dy
+            if (c < 0 || c >= WIDTH || r < 0 || r >= TOTAL_HEIGHT) {
+                return false
+            }
+        }
+        return true
+    }
+
     fun isValidPosition(piece: ActivePiece): Boolean {
         for (offset in piece.type.cells(piece.rotation)) {
             val c = piece.col + offset.dx

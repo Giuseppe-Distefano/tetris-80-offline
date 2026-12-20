@@ -34,7 +34,8 @@ data class EngineUiState(
     val startedAtEpochMs: Long,
     val activeElapsedMs: Long,
     val phase: GamePhase,
-    val isGrounded: Boolean
+    val isGrounded: Boolean,
+    val isSpawnBlocked: Boolean = false
 ) {
     val durationSeconds: Int get() = (activeElapsedMs / 1000L).toInt()
 
@@ -54,7 +55,8 @@ data class EngineUiState(
             startedAtEpochMs == other.startedAtEpochMs &&
             activeElapsedMs == other.activeElapsedMs &&
             phase == other.phase &&
-            isGrounded == other.isGrounded
+            isGrounded == other.isGrounded &&
+            isSpawnBlocked == other.isSpawnBlocked
     }
 
     override fun hashCode(): Int {
@@ -72,6 +74,7 @@ data class EngineUiState(
         result = 31 * result + activeElapsedMs.hashCode()
         result = 31 * result + phase.hashCode()
         result = 31 * result + isGrounded.hashCode()
+        result = 31 * result + isSpawnBlocked.hashCode()
         return result
     }
 }
