@@ -136,8 +136,8 @@ Voluntary drop points:
 
 ### 3.2 Touch Controls (`GameScreen.kt`)
 - **Horizontal Swipe / Continuous Drag (Left / Right)**: Continuously shifts the piece column-by-column as the finger moves by one grid column width (`boardWidthPx / 10`), with a quick horizontal flick fallback for short rapid swipes.
-- **Swipe Down**: Activates continuous **Soft Drop** (`28 ms/row`) while held.
-- **Optional Hard Drop** *(disabled by default; toggleable in Settings)*: Triggered by a brisk downward swipe & release (`TouchGestureClassifier`), with vertical axis locking to prevent slight thumb curvature from shifting the piece sideways or cancelling the drop. Holding the finger down engages continuous Soft Drop instead.
+- **Light Swipe / Hold Down**: Activates continuous **Soft Drop** (`28 ms/row`) while held.
+- **Hard Drop** *(enabled by default; toggleable in Settings)*: Triggered either immediately during a wide, decisive downward swipe (`>= 4.2` cells at firm speed) or on release after a brisk shorter downward flick (`>= 1.8` cells), with vertical axis locking (`TouchGestureClassifier`) so slight thumb curvature never shifts the piece sideways or cancels the drop. Once triggered, the rest of the touch is ignored until lifted so the next piece is unaffected.
 - **Tap on Grid or Swipe Up**: Rotates the active piece **90° clockwise**.
 
 ---

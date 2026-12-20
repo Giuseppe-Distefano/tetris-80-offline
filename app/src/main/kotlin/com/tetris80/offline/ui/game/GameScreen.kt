@@ -266,6 +266,7 @@ fun GameScreen(
                                 var movedHorizontally = false
                                 var rotatedBySwipeUp = false
                                 var softDropStarted = false
+                                var hardDropFired = false
                                 var peakDownVelocityPxPerSec = 0f
 
                                 val stepPx = (gridWidthPx / Board.WIDTH).coerceAtLeast(
@@ -300,8 +301,8 @@ fun GameScreen(
                                         val horizontalVelocity = (totalDx / elapsedMs) * 1000f
 
                                         when {
-                                            // 1. Hard Drop opzionale su swipe rapido verso il basso
-                                            TouchGestureClassifier.shouldTriggerHardDrop(
+                                            // 1. Hard Drop opzionale su flick rapido verso il basso (se non già scattato)
+                                            !hardDropFired && TouchGestureClassifier.shouldTriggerHardDropOnRelease(
                                                 hardDropEnabled = currentSettings.hardDropEnabled,
                                                 axis = axis,
                                                 movedHorizontally = movedHorizontally,
@@ -365,8 +366,34 @@ fun GameScreen(
                                     }
 
                                     if (axis == GestureAxis.VERTICAL_DOWN) {
-                                        // Con Hard Drop attivo attende 120 ms prima del Soft Drop, così uno swipe
-                                        // rapido posiziona istantaneamente il blocco senza incertezze.
+                                        if (hardDropFired) {
+                                            change.consume()
+                                            continue
+                                        }
+                                        // Swipe deciso e ampio verso il basso -> piazza subito il blocco (Hard Drop)
+                                        if (TouchGestureClassifier.shouldTriggerImmediateHardDrop(
+                                                hardDropEnabled = currentSettings.hardDropEnabled,
+                                                axis = axis,
+                                                movedHorizontally = movedHorizontally,
+                                                rotatedBySwipeUp = rotatedBySwipeUp,
+                                                totalDx = totalDx,
+                                                totalDy = totalDy,
+                                                elapsedMs = elapsedSoFarMs,
+                                                peakDownVelocityPxPerSec = peakDownVelocityPxPerSec,
+                                                stepPx = stepPx,
+                                                density = densityScale
+                                            )
+                                        ) {
+                                            if (softDropStarted) {
+                                                softDropStarted = false
+                                                controller.setSoftDrop(false)
+                                            }
+                                            hardDropFired = true
+                                            controller.hardDrop(currentDbBest)
+                                            change.consume()
+                                            continue
+                                        }
+                                        // Swipe leggero verso il basso -> accelera la caduta (Soft Drop) finché tieni il dito
                                         val canEngageSoftDrop = !currentSettings.hardDropEnabled ||
                                             elapsedSoFarMs >= TouchGestureClassifier.SOFT_DROP_HOLD_DELAY_MS
                                         if (!softDropStarted && canEngageSoftDrop) {

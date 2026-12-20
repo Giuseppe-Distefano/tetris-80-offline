@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.2`  
+**Release Version:** `0.0.3`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]
@@ -30,9 +30,9 @@ Designed for personal sideloading (`~1.2 MB` release APK), it requires no intern
 - **Left Side:** Next 3 block queue, Level / Lines / Active Timer readout, and Current Score + All-Time Best anchored at the bottom-left.
 - **Intuitive Gestures:**
   - **Swipe / drag left or right:** Move the falling piece horizontally (supports both single flicks and smooth column-by-column dragging).
-  - **Swipe down:** Accelerate fall speed (*Soft Drop*).
+  - **Light swipe / hold down:** Accelerate fall speed (*Soft Drop*).
   - **Tap on grid or swipe up:** Rotate the piece 90° clockwise.
-  - **Optional Hard Drop:** Fast downward flick for instant drop (toggleable in Settings).
+  - **Decisive / wide downward swipe (Hard Drop):** Instantly snaps and locks the piece (enabled by default; toggleable in Settings).
 
 ### Offline Quality-of-Life Features
 - **Pause Menu & Save/Resume:** Choose to *Resume*, *Abandon & Save State* (prompting to resume or start fresh next time), or *Abandon Without Saving*.

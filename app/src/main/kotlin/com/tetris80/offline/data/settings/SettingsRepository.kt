@@ -18,7 +18,7 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 data class UserSettings(
     val hapticsEnabled: Boolean = true,
     val ghostPieceEnabled: Boolean = true,
-    val hardDropEnabled: Boolean = false,
+    val hardDropEnabled: Boolean = true,
     val lastStartLevel: Int = 0
 )
 
@@ -28,7 +28,7 @@ class SettingsRepository(private val context: Context) {
         UserSettings(
             hapticsEnabled = prefs[KEY_HAPTICS] ?: true,
             ghostPieceEnabled = prefs[KEY_GHOST] ?: true,
-            hardDropEnabled = prefs[KEY_HARD_DROP] ?: false,
+            hardDropEnabled = prefs[KEY_HARD_DROP] ?: true,
             lastStartLevel = (prefs[KEY_LAST_START_LEVEL] ?: 0).coerceIn(
                 ClassicRules.MIN_START_LEVEL,
                 ClassicRules.MAX_START_LEVEL
