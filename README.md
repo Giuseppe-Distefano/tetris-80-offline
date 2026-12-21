@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.7`  
+**Release Version:** `0.0.8`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]

@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tetris80.offline.data.backup.HistoryBackupManager
@@ -214,20 +216,50 @@ fun HistoryScreen(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SummaryStat(strings.statsBest, Formatters.score(bestScore, strings.locale), TetrisColors.AccentGold)
-                    SummaryStat(strings.statsMatches, matches.size.toString(), TetrisColors.TextPrimary)
-                    SummaryStat(strings.statsTotalTime, Formatters.duration(totalSeconds, strings.locale), TetrisColors.AccentCyan)
+                    SummaryStat(
+                        label = strings.statsBest,
+                        value = Formatters.score(bestScore, strings.locale),
+                        valueColor = TetrisColors.AccentGold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryStat(
+                        label = strings.statsMatches,
+                        value = matches.size.toString(),
+                        valueColor = TetrisColors.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryStat(
+                        label = strings.statsTotalTime,
+                        value = Formatters.duration(totalSeconds, strings.locale),
+                        valueColor = TetrisColors.AccentCyan,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 HorizontalDivider(color = TetrisColors.Border.copy(alpha = 0.7f))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SummaryStat(strings.statsTotalLines, Formatters.score(totalLines, strings.locale), TetrisColors.TextPrimary)
-                    SummaryStat(strings.statsTetris, totalTetris.toString(), TetrisColors.AccentSuccess)
-                    SummaryStat(strings.statsTetrisRate, "$globalTetrisRate%", TetrisColors.AccentCyan)
+                    SummaryStat(
+                        label = strings.statsTotalLines,
+                        value = Formatters.score(totalLines, strings.locale),
+                        valueColor = TetrisColors.TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryStat(
+                        label = strings.statsTetris,
+                        value = totalTetris.toString(),
+                        valueColor = TetrisColors.AccentSuccess,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SummaryStat(
+                        label = strings.statsTetrisRate,
+                        value = "$globalTetrisRate%",
+                        valueColor = TetrisColors.AccentCyan,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
 
@@ -293,21 +325,36 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun SummaryStat(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color) {
-    Column {
+private fun SummaryStat(
+    label: String,
+    value: String,
+    valueColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = TetrisColors.TextSecondary,
-            fontSize = 10.sp
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = value,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
-            color = valueColor
+            color = valueColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
