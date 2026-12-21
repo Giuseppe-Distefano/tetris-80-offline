@@ -12,8 +12,21 @@ object ClassicRules {
     const val LOCK_DELAY_MS = 500L
     const val MAX_LOCK_RESETS = 8
     const val LINE_CLEAR_ANIM_MS = 160L
-    const val SOFT_DROP_INTERVAL_MS = 28L
+    const val SOFT_DROP_MAX_INTERVAL_MS = 160L
+    const val SOFT_DROP_MIN_INTERVAL_MS = 55L
+    const val SOFT_DROP_INTERVAL_MS = 95L
     const val MAX_FRAME_DELTA_MS = 100L
+
+    /**
+     * Calcola l'intervallo di caduta del Soft Drop in base all'intensità dello swipe
+     * verso il basso (0.0 = discesa lenta controllata ~160 ms/riga, 1.0 = discesa rapida ~55 ms/riga).
+     */
+    fun softDropIntervalMs(intensity: Float): Long {
+        val clamped = intensity.coerceIn(0f, 1f)
+        val span = (SOFT_DROP_MAX_INTERVAL_MS - SOFT_DROP_MIN_INTERVAL_MS).toFloat()
+        return (SOFT_DROP_MAX_INTERVAL_MS - span * clamped).toLong()
+            .coerceIn(SOFT_DROP_MIN_INTERVAL_MS, SOFT_DROP_MAX_INTERVAL_MS)
+    }
 
     /**
      * Intervallo di caduta naturale in millisecondi per riga, derivato dalla

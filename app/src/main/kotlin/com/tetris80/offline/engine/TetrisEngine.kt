@@ -14,6 +14,8 @@ class TetrisEngine(
     private var board = Board()
 
     private var activePiece: ActivePiece? = null
+    private var heldPiece: TetrominoType? = null
+    private var holdUsedThisTurn: Boolean = false
     private var phase: GamePhase = GamePhase.PAUSED
     private var clearingRows: List<Int> = emptyList()
 
@@ -33,6 +35,7 @@ class TetrisEngine(
     private var lockResetCount: Int = 0
     private var lowestRowReached: Int = SPAWN_ROW
     private var softDropActive: Boolean = false
+    private var softDropIntensity: Float = 0f
 
     fun startNewGame(
         startLevel: Int,
@@ -51,7 +54,10 @@ class TetrisEngine(
         this.startedAtEpochMs = startedAtEpochMs
         this.activeElapsedMs = 0L
         this.clearingRows = emptyList()
+        this.heldPiece = null
+        this.holdUsedThisTurn = false
         this.softDropActive = false
+        this.softDropIntensity = 0f
         resetPieceTimers()
         phase = GamePhase.RUNNING
         spawnNextPiece()
@@ -71,7 +77,10 @@ class TetrisEngine(
         startedAtEpochMs = snapshot.startedAtEpochMs
         activeElapsedMs = snapshot.activeElapsedMs.coerceAtLeast(0L)
         clearingRows = emptyList()
+        heldPiece = snapshot.heldPieceType
+        holdUsedThisTurn = snapshot.holdUsedThisTurn
         softDropActive = false
+        softDropIntensity = 0f
         resetPieceTimers()
 
         val restoredPiece = ActivePiece(
@@ -100,6 +109,7 @@ class TetrisEngine(
     fun pause() {
         if (phase == GamePhase.RUNNING || phase == GamePhase.LINE_CLEAR) {
             softDropActive = false
+            softDropIntensity = 0f
             phase = GamePhase.PAUSED
         }
     }
@@ -111,11 +121,48 @@ class TetrisEngine(
     }
 
     fun setSoftDrop(active: Boolean) {
-        if (phase != GamePhase.RUNNING) {
+        if (phase != GamePhase.RUNNING || !active) {
             softDropActive = false
+            softDropIntensity = 0f
             return
         }
-        softDropActive = active
+        softDropActive = true
+        softDropIntensity = 0.5f
+    }
+
+    /**
+     * Imposta la velocità continua del Soft Drop con intensità in [0f..1f].
+     * Valori <= 0 disattivano il Soft Drop.
+     */
+    fun setSoftDropSpeed(intensity: Float) {
+        if (phase != GamePhase.RUNNING || intensity <= 0f) {
+            softDropActive = false
+            softDropIntensity = 0f
+            return
+        }
+        softDropActive = true
+        softDropIntensity = intensity.coerceIn(0.01f, 1f)
+    }
+
+    /**
+     * Funzione Hold: mette da parte il blocco attivo e lo sostituisce con quello in memoria
+     * (o con il prossimo in coda se il riquadro Hold era vuoto).
+     * Consentita una volta per ciascun blocco piazzato.
+     */
+    fun holdPiece(): EngineEvent? {
+        if (phase != GamePhase.RUNNING || holdUsedThisTurn) return null
+        val current = activePiece ?: return null
+        val previouslyHeld = heldPiece
+        heldPiece = current.type
+        holdUsedThisTurn = true
+        softDropActive = false
+        softDropIntensity = 0f
+        if (previouslyHeld != null) {
+            spawnPiece(previouslyHeld)
+        } else {
+            spawnNextPiece()
+        }
+        return EngineEvent.HELD
     }
 
     fun moveHorizontal(deltaCol: Int): EngineEvent? {
@@ -193,6 +240,7 @@ class TetrisEngine(
         val piece = activePiece ?: return emptyList()
         if (isSpawnBlocked) {
             softDropActive = false
+            softDropIntensity = 0f
             return triggerGameOver()
         }
         val ghostRow = board.computeGhostRow(piece)
@@ -202,6 +250,7 @@ class TetrisEngine(
             activePiece = piece.copy(row = ghostRow)
         }
         softDropActive = false
+        softDropIntensity = 0f
         return lockActivePiece()
     }
 
@@ -248,7 +297,10 @@ class TetrisEngine(
 
         isGrounded = false
         val stepInterval = if (softDropActive) {
-            minOf(ClassicRules.SOFT_DROP_INTERVAL_MS, ClassicRules.gravityIntervalMs(currentLevel))
+            minOf(
+                ClassicRules.softDropIntervalMs(softDropIntensity),
+                ClassicRules.gravityIntervalMs(currentLevel)
+            )
         } else {
             ClassicRules.gravityIntervalMs(currentLevel)
         }
@@ -296,6 +348,8 @@ class TetrisEngine(
             activePiece = piece,
             ghostRow = ghostRow,
             nextThree = generator.peekNextThree(),
+            heldPiece = heldPiece,
+            holdUsedThisTurn = holdUsedThisTurn,
             clearingRows = clearingRows,
             score = score,
             startLevel = startLevel,
@@ -331,7 +385,9 @@ class TetrisEngine(
             activeCol = piece.col,
             activeRow = piece.row,
             activeRotation = piece.rotation,
-            nextThree = generator.peekNextThree()
+            nextThree = generator.peekNextThree(),
+            heldPieceType = heldPiece,
+            holdUsedThisTurn = holdUsedThisTurn
         )
     }
 
@@ -362,7 +418,9 @@ class TetrisEngine(
         val events = mutableListOf(EngineEvent.LOCKED)
         board.lockPiece(piece)
         activePiece = null
+        holdUsedThisTurn = false
         softDropActive = false
+        softDropIntensity = 0f
         resetPieceTimers()
 
         val fullRows = board.findFullRows()
@@ -422,12 +480,14 @@ class TetrisEngine(
         isSpawnBlocked = false
         isGrounded = false
         softDropActive = false
+        softDropIntensity = 0f
         phase = GamePhase.GAME_OVER
         return listOf(EngineEvent.GAME_OVER)
     }
 
-    private fun spawnNextPiece(): Boolean {
-        val nextType = generator.nextPiece()
+    private fun spawnNextPiece(): Boolean = spawnPiece(generator.nextPiece())
+
+    private fun spawnPiece(nextType: TetrominoType): Boolean {
         val standardSpawn = ActivePiece(
             type = nextType,
             col = SPAWN_COL,

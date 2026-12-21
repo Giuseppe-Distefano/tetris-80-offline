@@ -10,6 +10,7 @@ enum class GamePhase {
 enum class EngineEvent {
     MOVED,
     ROTATED,
+    HELD,
     LOCKED,
     LINES_CLEARED,
     TETRIS_CLEARED,
@@ -25,6 +26,8 @@ data class EngineUiState(
     val activePiece: ActivePiece?,
     val ghostRow: Int?,
     val nextThree: List<TetrominoType>,
+    val heldPiece: TetrominoType? = null,
+    val holdUsedThisTurn: Boolean = false,
     val clearingRows: List<Int>,
     val score: Int,
     val startLevel: Int,
@@ -46,6 +49,8 @@ data class EngineUiState(
             activePiece == other.activePiece &&
             ghostRow == other.ghostRow &&
             nextThree == other.nextThree &&
+            heldPiece == other.heldPiece &&
+            holdUsedThisTurn == other.holdUsedThisTurn &&
             clearingRows == other.clearingRows &&
             score == other.score &&
             startLevel == other.startLevel &&
@@ -64,6 +69,8 @@ data class EngineUiState(
         result = 31 * result + (activePiece?.hashCode() ?: 0)
         result = 31 * result + (ghostRow ?: 0)
         result = 31 * result + nextThree.hashCode()
+        result = 31 * result + (heldPiece?.hashCode() ?: 0)
+        result = 31 * result + holdUsedThisTurn.hashCode()
         result = 31 * result + clearingRows.hashCode()
         result = 31 * result + score
         result = 31 * result + startLevel
@@ -95,5 +102,7 @@ data class EngineSnapshot(
     val activeCol: Int,
     val activeRow: Int,
     val activeRotation: Int,
-    val nextThree: List<TetrominoType>
+    val nextThree: List<TetrominoType>,
+    val heldPieceType: TetrominoType? = null,
+    val holdUsedThisTurn: Boolean = false
 )

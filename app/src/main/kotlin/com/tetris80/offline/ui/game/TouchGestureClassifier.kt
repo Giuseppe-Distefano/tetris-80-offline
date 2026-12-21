@@ -11,93 +11,59 @@ enum class GestureAxis {
 
 /**
  * Classificatore deterministico dei gesti touch sulla griglia:
- * - Swipe leggero / corto verso il basso (o trascinamento lento): Soft Drop (accelera la caduta).
- * - Swipe deciso e ampio verso il basso (o flick rapido): Hard Drop (piazza subito il blocco).
+ * - Swipe verso il basso: Soft Drop a velocità progressiva (in base a quanto si trascina giù),
+ *   combinabile con scorrimento orizzontale senza staccare il dito.
+ * - Swipe verso l'alto: Hard Drop (se abilitato nelle impostazioni, piazza subito il blocco).
+ * - Tap sulla griglia: rotazione oraria di 90°.
  */
 object TouchGestureClassifier {
-    const val HARD_DROP_FLICK_MAX_MS = 350L
-    const val HARD_DROP_WIDE_SWIPE_MAX_MS = 650L
-    const val SOFT_DROP_HOLD_DELAY_MS = 100L
-
-    const val HARD_DROP_WIDE_MIN_CELLS = 4.2f
-    const val HARD_DROP_FLICK_MIN_CELLS = 1.8f
-
-    const val HARD_DROP_WIDE_MIN_AVG_VELOCITY_DP = 220f
-    const val HARD_DROP_WIDE_MIN_PEAK_VELOCITY_DP = 500f
-    const val HARD_DROP_FLICK_MIN_AVG_VELOCITY_DP = 400f
-    const val HARD_DROP_FLICK_MIN_PEAK_VELOCITY_DP = 620f
+    const val HARD_DROP_SWIPE_UP_MIN_CELLS = 1.0f
+    const val SOFT_DROP_START_CELLS = 0.75f
+    const val SOFT_DROP_MAX_SPEED_CELLS = 4.5f
+    const val SOFT_DROP_LATERAL_MIN_RATIO = 0.5f
     const val QUICK_FLICK_HORIZONTAL_DP = 420f
 
     fun isVerticalDownIntent(totalDx: Float, totalDy: Float, stepPx: Float): Boolean =
-        totalDy >= stepPx * 0.75f && totalDy > abs(totalDx) * 1.2f
+        totalDy >= stepPx * SOFT_DROP_START_CELLS && totalDy > abs(totalDx) * 1.2f
 
     fun isVerticalUpIntent(totalDx: Float, totalDy: Float, stepPx: Float): Boolean =
-        totalDy <= -stepPx * 0.85f && abs(totalDy) > abs(totalDx) * 1.25f
+        totalDy <= -stepPx * HARD_DROP_SWIPE_UP_MIN_CELLS && abs(totalDy) > abs(totalDx) * 1.25f
 
     /**
-     * Scatta immediatamente durante lo swipe se l'utente compie uno swipe deciso e ampio
-     * verso il basso (>= 4.2 celle) a velocità sostenuta, piazzando subito il blocco.
+     * Calcola l'intensità del Soft Drop in [0f..1f] in funzione dello spostamento verso il basso:
+     * - < 0.75 celle: 0f (Soft Drop fermo / disattivato)
+     * - 0.75 celle .. 4.5 celle: progressione lineare da 0.05f (caduta lenta) a 1.0f (caduta rapida)
      */
-    fun shouldTriggerImmediateHardDrop(
-        hardDropEnabled: Boolean,
-        axis: GestureAxis,
-        movedHorizontally: Boolean,
-        rotatedBySwipeUp: Boolean,
-        totalDx: Float,
-        totalDy: Float,
-        elapsedMs: Long,
-        peakDownVelocityPxPerSec: Float,
-        stepPx: Float,
-        density: Float
-    ): Boolean {
-        if (!hardDropEnabled || movedHorizontally || rotatedBySwipeUp) return false
-        if (axis != GestureAxis.VERTICAL_DOWN) return false
-        if (totalDy < stepPx * HARD_DROP_WIDE_MIN_CELLS) return false
-        if (totalDy <= abs(totalDx) * 1.2f) return false
-
-        val safeElapsedMs = elapsedMs.coerceAtLeast(1L)
-        if (safeElapsedMs > HARD_DROP_WIDE_SWIPE_MAX_MS) return false
-
-        val avgDownVelocityDp = ((totalDy / safeElapsedMs) * 1000f) / density
-        val peakDownVelocityDp = peakDownVelocityPxPerSec / density
-
-        return avgDownVelocityDp >= HARD_DROP_WIDE_MIN_AVG_VELOCITY_DP ||
-            peakDownVelocityDp >= HARD_DROP_WIDE_MIN_PEAK_VELOCITY_DP
+    fun computeSoftDropIntensity(totalDy: Float, stepPx: Float): Float {
+        if (stepPx <= 0f) return 0f
+        val startPx = stepPx * SOFT_DROP_START_CELLS
+        if (totalDy < startPx) return 0f
+        val maxPx = stepPx * SOFT_DROP_MAX_SPEED_CELLS
+        val progress = ((totalDy - startPx) / (maxPx - startPx)).coerceIn(0f, 1f)
+        return 0.05f + 0.95f * progress
     }
 
     /**
-     * Scatta al rilascio del dito se l'utente ha effettuato un flick rapido verso il basso
-     * anche più corto (>= 1.8 celle). Uno swipe leggero/lento invece resta puro Soft Drop.
+     * Durante il Soft Drop, consente comunque lo spostamento orizzontale senza staccare il dito
+     * purché il movimento del singolo frame abbia una componente laterale intenzionale
+     * (evita derive accidentali durante una discesa dritta).
      */
-    fun shouldTriggerHardDropOnRelease(
+    fun shouldAccumulateHorizontalDuringSoftDrop(deltaX: Float, deltaY: Float): Boolean =
+        abs(deltaX) > 0f && abs(deltaX) >= abs(deltaY) * SOFT_DROP_LATERAL_MIN_RATIO
+
+    /**
+     * Scatta immediatamente quando l'utente compie uno swipe verso l'alto (almeno 1 cella)
+     * con Hard Drop abilitato e senza aver già iniziato un trascinamento orizzontale o verso il basso.
+     */
+    fun shouldTriggerHardDropBySwipeUp(
         hardDropEnabled: Boolean,
         axis: GestureAxis,
         movedHorizontally: Boolean,
-        rotatedBySwipeUp: Boolean,
         totalDx: Float,
         totalDy: Float,
-        elapsedMs: Long,
-        peakDownVelocityPxPerSec: Float,
-        stepPx: Float,
-        density: Float
+        stepPx: Float
     ): Boolean {
-        if (!hardDropEnabled || movedHorizontally || rotatedBySwipeUp) return false
-        if (axis != GestureAxis.VERTICAL_DOWN && totalDy <= abs(totalDx) * 1.2f) return false
-        if (totalDy < stepPx * HARD_DROP_FLICK_MIN_CELLS) return false
-
-        val safeElapsedMs = elapsedMs.coerceAtLeast(1L)
-        val avgDownVelocityDp = ((totalDy / safeElapsedMs) * 1000f) / density
-        val peakDownVelocityDp = peakDownVelocityPxPerSec / density
-
-        val isBriskFlick = safeElapsedMs <= HARD_DROP_FLICK_MAX_MS &&
-            (avgDownVelocityDp >= HARD_DROP_FLICK_MIN_AVG_VELOCITY_DP ||
-                peakDownVelocityDp >= HARD_DROP_FLICK_MIN_PEAK_VELOCITY_DP)
-
-        val isWideDecisiveSwipe = safeElapsedMs <= HARD_DROP_WIDE_SWIPE_MAX_MS &&
-            totalDy >= stepPx * HARD_DROP_WIDE_MIN_CELLS &&
-            (avgDownVelocityDp >= HARD_DROP_WIDE_MIN_AVG_VELOCITY_DP ||
-                peakDownVelocityDp >= HARD_DROP_WIDE_MIN_PEAK_VELOCITY_DP)
-
-        return isBriskFlick || isWideDecisiveSwipe
+        if (!hardDropEnabled || movedHorizontally || axis != GestureAxis.UNDECIDED) return false
+        return isVerticalUpIntent(totalDx, totalDy, stepPx)
     }
 }

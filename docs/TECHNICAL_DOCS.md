@@ -130,15 +130,16 @@ Voluntary drop points:
   - **Top-Right**: Pause button (`⏸`), positioned above the board so it never obscures spawning pieces.
   - **Main Right Area**: `10 × 20` locked-aspect-ratio (`1:2`) `BoardCanvas` with subtle rounded modern bevel blocks and optional Ghost Piece outline.
 - **Left Side (~29% width)**:
-  - **Top-Left**: **Next 3** pieces preview card.
+  - **Top-Left**: Tappable **Hold** card (starts empty; tapping swaps the active piece with the held piece once per lock cycle, persisted across save/resume).
+  - **Upper-Left**: **Next 3** pieces preview card.
   - **Middle-Left**: Current Level, Lines Cleared, and live active timer (`MM:SS`).
   - **Bottom-Left**: Current **Score** and live **All-Time Best** score.
 
 ### 3.2 Touch Controls (`GameScreen.kt`)
 - **Horizontal Swipe / Continuous Drag (Left / Right)**: Continuously shifts the piece column-by-column as the finger moves by one grid column width (`boardWidthPx / 10`), with a quick horizontal flick fallback for short rapid swipes.
-- **Light Swipe / Hold Down**: Activates continuous **Soft Drop** (`28 ms/row`) while held.
-- **Hard Drop** *(enabled by default; toggleable in Settings)*: Triggered either immediately during a wide, decisive downward swipe (`>= 4.2` cells at firm speed) or on release after a brisk shorter downward flick (`>= 1.8` cells), with vertical axis locking (`TouchGestureClassifier`) so slight thumb curvature never shifts the piece sideways or cancels the drop. Once triggered, the rest of the touch is ignored until lifted so the next piece is unaffected.
-- **Tap on Grid or Swipe Up**: Rotates the active piece **90° clockwise**.
+- **Swipe / Drag Down (Progressive Soft Drop + Continuous Lateral Slide)**: Locks the downward gesture axis and scales **Soft Drop** speed smoothly from `160 ms/row` (gentle swipe) to `55 ms/row` (deep drag). While keeping the finger down, intentional horizontal motion still slides the piece left/right cell-by-cell (ignoring minor thumb tilt during straight downward drags), allowing seamless fine-tuning into gaps during the 500 ms lock delay without lifting the finger.
+- **Swipe Up (Hard Drop)** *(enabled by default; toggleable in Settings)*: Triggered immediately upon a clear upward swipe (`>= 1.0` cell vertically, `TouchGestureClassifier`), with vertical axis locking so the rest of the touch is ignored until lifted and the next piece is unaffected.
+- **Tap on Grid**: Rotates the active piece **90° clockwise**.
 
 ---
 
@@ -153,7 +154,7 @@ Each record stores:
 - `score`, `startLevel`, `reachedLevel`, `linesCleared`, `tetrisCount`
 
 ### 4.2 Atomic Saved-Game State & Emergency Background Auto-Save (`SavedGameRepository.kt`)
-- Serializes the full `10 × 22` board, active piece state, next 3 queue, score, lines, Tetris count, original `startedAtEpochMs`, and accumulated `activeElapsedMs` to `saved_game.json` via write-to-temp + atomic rename.
+- Serializes the full `10 × 22` board, active piece state, held piece & per-turn hold flag, next 3 queue, score, lines, Tetris count, original `startedAtEpochMs`, and accumulated `activeElapsedMs` to `saved_game.json` via write-to-temp + atomic rename.
 - **Emergency Auto-Save**: `MainActivity` observes `Lifecycle.Event.ON_STOP` and pauses + snapshots any active session (even if the Pause dialog was already open) so phone calls, screen locks, or OS process reclamation never lose progress.
 - **Pause Menu Options**:
   1. **Resume** — continues the active game.

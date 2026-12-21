@@ -115,4 +115,69 @@ class LockDelayAndTimerTest {
         assertEquals(1, state.tetrisCount)
         assertFalse(state.boardCells.any { it != 0 })
     }
+
+    @Test
+    fun `hold piece starts empty, swaps once per turn, and resets after lock`() {
+        val engine = TetrisEngine(Random(42))
+        engine.startNewGame(startLevel = 0, startedAtEpochMs = 1_000L)
+
+        val initialState = engine.currentUiState()
+        val firstPiece = initialState.activePiece!!.type
+        val queuedFirst = initialState.nextThree[0]
+        assertEquals(null, initialState.heldPiece)
+        assertFalse(initialState.holdUsedThisTurn)
+
+        // Primo Hold: mette in memoria il pezzo attivo e fa entrare il primo della coda
+        assertEquals(EngineEvent.HELD, engine.holdPiece())
+        val afterFirstHold = engine.currentUiState()
+        assertEquals(firstPiece, afterFirstHold.heldPiece)
+        assertEquals(queuedFirst, afterFirstHold.activePiece?.type)
+        assertTrue(afterFirstHold.holdUsedThisTurn)
+
+        // Secondo Hold consecutivo prima di piazzare il pezzo -> bloccato
+        assertEquals(null, engine.holdPiece())
+        assertEquals(queuedFirst, engine.currentUiState().activePiece?.type)
+
+        // Dopo il piazzamento (Hard Drop), Hold torna disponibile e scambia col blocco salvato
+        engine.hardDrop()
+        val afterLock = engine.currentUiState()
+        val thirdPiece = afterLock.activePiece!!.type
+        assertFalse(afterLock.holdUsedThisTurn)
+
+        assertEquals(EngineEvent.HELD, engine.holdPiece())
+        val afterSwap = engine.currentUiState()
+        assertEquals(thirdPiece, afterSwap.heldPiece)
+        assertEquals(firstPiece, afterSwap.activePiece?.type)
+        assertTrue(afterSwap.holdUsedThisTurn)
+
+        // Snapshot e ripristino preservano il blocco in Hold e lo stato del turno
+        val snapshot = engine.createSnapshot()!!
+        val restored = TetrisEngine(Random(1))
+        restored.restoreFromSnapshot(snapshot)
+        assertEquals(thirdPiece, restored.currentUiState().heldPiece)
+        assertTrue(restored.currentUiState().holdUsedThisTurn)
+    }
+
+    @Test
+    fun `variable soft drop speed falls slower at low intensity than at high intensity`() {
+        assertEquals(ClassicRules.SOFT_DROP_MAX_INTERVAL_MS, ClassicRules.softDropIntervalMs(0f))
+        assertEquals(ClassicRules.SOFT_DROP_MIN_INTERVAL_MS, ClassicRules.softDropIntervalMs(1f))
+
+        val slowEngine = TetrisEngine(Random(5))
+        slowEngine.startNewGame(startLevel = 0, startedAtEpochMs = 0L)
+        val slowStartRow = slowEngine.currentUiState().activePiece!!.row
+        slowEngine.setSoftDropSpeed(0.1f) // ~150 ms/riga
+        repeat(6) { slowEngine.tick(100L) } // 600 ms -> ~4 righe
+        val slowDropRows = slowEngine.currentUiState().activePiece!!.row - slowStartRow
+
+        val fastEngine = TetrisEngine(Random(5))
+        fastEngine.startNewGame(startLevel = 0, startedAtEpochMs = 0L)
+        val fastStartRow = fastEngine.currentUiState().activePiece!!.row
+        fastEngine.setSoftDropSpeed(1.0f) // 55 ms/riga
+        repeat(6) { fastEngine.tick(100L) } // 600 ms -> ~10 righe
+        val fastDropRows = fastEngine.currentUiState().activePiece!!.row - fastStartRow
+
+        assertTrue("Expected slowDropRows ($slowDropRows) > 0", slowDropRows > 0)
+        assertTrue("Expected fastDropRows ($fastDropRows) > slowDropRows ($slowDropRows)", fastDropRows > slowDropRows)
+    }
 }

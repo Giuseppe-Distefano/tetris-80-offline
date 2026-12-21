@@ -313,7 +313,7 @@ fun HomeScreen(
             HorizontalDivider(color = TetrisColors.Border.copy(alpha = 0.6f))
             SettingSwitchItem(
                 title = "Hard Drop (opzionale)",
-                subtitle = "Swipe deciso e ampio verso il basso per piazzare subito il blocco",
+                subtitle = "Swipe verso l'alto per piazzare subito il blocco",
                 checked = settings.hardDropEnabled,
                 onCheckedChange = onToggleHardDrop
             )

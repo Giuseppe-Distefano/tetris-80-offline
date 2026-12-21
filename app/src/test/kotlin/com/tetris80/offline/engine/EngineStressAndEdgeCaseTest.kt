@@ -111,9 +111,9 @@ class EngineStressAndEdgeCaseTest {
         assertEquals(TetrisEngine.SPAWN_ROW + 1, rowAfterNatural)
         assertEquals(0, engine.currentUiState().score)
 
-        // Attiva soft drop (28ms/riga): in 100ms scende di 3 righe -> +3 punti
+        // Attiva soft drop (velocità media ~107ms/riga): in 400ms scende di almeno 3 righe -> +1 punto/riga
         engine.setSoftDrop(true)
-        engine.tick(100L)
+        repeat(4) { engine.tick(100L) }
         engine.setSoftDrop(false)
         val state = engine.currentUiState()
         val descended = state.activePiece!!.row - rowAfterNatural

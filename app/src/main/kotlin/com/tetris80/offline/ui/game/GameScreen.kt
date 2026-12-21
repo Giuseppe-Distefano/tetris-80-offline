@@ -3,6 +3,7 @@ package com.tetris80.offline.ui.game
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -132,7 +134,7 @@ fun GameScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // ============================================================
-            // COLONNA SINISTRA (~30%): PROSSIMI 3 + LIVELLO/LINEE + SCORE/BEST
+            // COLONNA SINISTRA (~29%): HOLD + PROSSIMI 3 + STATO + PUNTEGGIO
             // ============================================================
             Column(
                 modifier = Modifier
@@ -140,18 +142,69 @@ fun GameScreen(
                     .fillMaxHeight(),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Card Hold (toccabile per mettere in memoria / scambiare il blocco corrente)
+                    val holdAvailable = state.phase == GamePhase.RUNNING && !state.holdUsedThisTurn
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(TetrisColors.Surface)
+                            .border(
+                                width = 1.dp,
+                                color = if (holdAvailable) {
+                                    TetrisColors.AccentCyan.copy(alpha = 0.55f)
+                                } else {
+                                    TetrisColors.Border
+                                },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable(enabled = holdAvailable) {
+                                controller.holdPiece()
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "HOLD",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (holdAvailable) TetrisColors.AccentCyan else TetrisColors.TextSecondary
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .alpha(if (state.holdUsedThisTurn) 0.45f else 1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val held = state.heldPiece
+                            if (held != null) {
+                                MiniTetrominoPreview(
+                                    type = held,
+                                    boxSize = 34.dp
+                                )
+                            } else {
+                                Text(
+                                    text = "—",
+                                    color = TetrisColors.TextSecondary.copy(alpha = 0.5f),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                    }
+
                     // Card Prossimi 3 Blocchi
                     HudCard(title = "PROSSIMI") {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             state.nextThree.forEachIndexed { idx, pieceType ->
                                 MiniTetrominoPreview(
                                     type = pieceType,
-                                    boxSize = if (idx == 0) 42.dp else 34.dp
+                                    boxSize = if (idx == 0) 34.dp else 28.dp
                                 )
                                 if (idx < state.nextThree.lastIndex) {
                                     HorizontalDivider(
@@ -260,14 +313,11 @@ fun GameScreen(
                                 val downTimeMs = down.uptimeMillis
                                 val startPos = down.position
                                 var lastPos = startPos
-                                var lastTimeMs = downTimeMs
                                 var residualDx = 0f
                                 var axis = GestureAxis.UNDECIDED
                                 var movedHorizontally = false
-                                var rotatedBySwipeUp = false
                                 var softDropStarted = false
                                 var hardDropFired = false
-                                var peakDownVelocityPxPerSec = 0f
 
                                 val stepPx = (gridWidthPx / Board.WIDTH).coerceAtLeast(
                                     with(density) { 22.dp.toPx() }
@@ -279,14 +329,7 @@ fun GameScreen(
                                         ?: break
 
                                     val nowMs = change.uptimeMillis
-                                    val frameDtMs = (nowMs - lastTimeMs).coerceAtLeast(1L)
                                     val delta = change.position - lastPos
-                                    if (delta.y > 0f && frameDtMs >= 4L) {
-                                        val sampleVel = (delta.y / frameDtMs) * 1000f
-                                        if (sampleVel > peakDownVelocityPxPerSec) {
-                                            peakDownVelocityPxPerSec = sampleVel
-                                        }
-                                    }
 
                                     if (!change.pressed) {
                                         val elapsedMs = (nowMs - downTimeMs).coerceAtLeast(1L)
@@ -301,37 +344,21 @@ fun GameScreen(
                                         val horizontalVelocity = (totalDx / elapsedMs) * 1000f
 
                                         when {
-                                            // 1. Hard Drop opzionale su flick rapido verso il basso (se non già scattato)
-                                            !hardDropFired && TouchGestureClassifier.shouldTriggerHardDropOnRelease(
-                                                hardDropEnabled = currentSettings.hardDropEnabled,
-                                                axis = axis,
-                                                movedHorizontally = movedHorizontally,
-                                                rotatedBySwipeUp = rotatedBySwipeUp,
-                                                totalDx = totalDx,
-                                                totalDy = totalDy,
-                                                elapsedMs = elapsedMs,
-                                                peakDownVelocityPxPerSec = peakDownVelocityPxPerSec,
-                                                stepPx = stepPx,
-                                                density = densityScale
-                                            ) -> {
-                                                controller.hardDrop(currentDbBest)
-                                            }
-
-                                            // 2. Tap rapido sulla griglia -> Rotazione oraria
+                                            // 1. Tap rapido sulla griglia -> Rotazione oraria
                                             axis == GestureAxis.UNDECIDED &&
                                                 !movedHorizontally &&
-                                                !rotatedBySwipeUp &&
                                                 !softDropStarted &&
+                                                !hardDropFired &&
                                                 elapsedMs <= 240L &&
                                                 totalDist < touchSlopPx -> {
                                                 controller.rotateClockwise()
                                             }
 
-                                            // 3. Micro-flick orizzontale rapido (< 1 cella ma deciso)
-                                            axis != GestureAxis.VERTICAL_DOWN &&
+                                            // 2. Micro-flick orizzontale rapido (< 1 cella ma deciso)
+                                            axis == GestureAxis.UNDECIDED &&
                                                 !movedHorizontally &&
-                                                !rotatedBySwipeUp &&
                                                 !softDropStarted &&
+                                                !hardDropFired &&
                                                 abs(totalDx) > touchSlopPx &&
                                                 abs(totalDx) > abs(totalDy) * 1.2f &&
                                                 abs(horizontalVelocity) >= quickFlickVelocityPxPerSec -> {
@@ -342,73 +369,75 @@ fun GameScreen(
                                     }
 
                                     lastPos = change.position
-                                    lastTimeMs = nowMs
-                                    val elapsedSoFarMs = nowMs - downTimeMs
                                     val totalDx = change.position.x - startPos.x
                                     val totalDy = change.position.y - startPos.y
 
-                                    // Swipe verso l'alto -> Rotazione oraria immediata
+                                    // Swipe verso l'alto -> Hard Drop immediato (se abilitato nelle impostazioni)
                                     if (axis == GestureAxis.UNDECIDED &&
                                         TouchGestureClassifier.isVerticalUpIntent(totalDx, totalDy, stepPx)
                                     ) {
+                                        if (TouchGestureClassifier.shouldTriggerHardDropBySwipeUp(
+                                                hardDropEnabled = currentSettings.hardDropEnabled,
+                                                axis = axis,
+                                                movedHorizontally = movedHorizontally,
+                                                totalDx = totalDx,
+                                                totalDy = totalDy,
+                                                stepPx = stepPx
+                                            )
+                                        ) {
+                                            hardDropFired = true
+                                            controller.hardDrop(currentDbBest)
+                                        }
                                         axis = GestureAxis.VERTICAL_UP
-                                        rotatedBySwipeUp = true
-                                        controller.rotateClockwise()
                                         change.consume()
                                         continue
                                     }
 
-                                    // Blocca l'asse in discesa verticale per impedire derive laterali durante lo swipe giù
+                                    if (axis == GestureAxis.VERTICAL_UP) {
+                                        change.consume()
+                                        continue
+                                    }
+
+                                    // Blocca l'asse in discesa verticale per il Soft Drop a velocità variabile
                                     if (axis == GestureAxis.UNDECIDED &&
                                         TouchGestureClassifier.isVerticalDownIntent(totalDx, totalDy, stepPx)
                                     ) {
                                         axis = GestureAxis.VERTICAL_DOWN
+                                        residualDx = 0f
                                     }
 
                                     if (axis == GestureAxis.VERTICAL_DOWN) {
-                                        if (hardDropFired) {
-                                            change.consume()
-                                            continue
-                                        }
-                                        // Swipe deciso e ampio verso il basso -> piazza subito il blocco (Hard Drop)
-                                        if (TouchGestureClassifier.shouldTriggerImmediateHardDrop(
-                                                hardDropEnabled = currentSettings.hardDropEnabled,
-                                                axis = axis,
-                                                movedHorizontally = movedHorizontally,
-                                                rotatedBySwipeUp = rotatedBySwipeUp,
-                                                totalDx = totalDx,
-                                                totalDy = totalDy,
-                                                elapsedMs = elapsedSoFarMs,
-                                                peakDownVelocityPxPerSec = peakDownVelocityPxPerSec,
-                                                stepPx = stepPx,
-                                                density = densityScale
-                                            )
-                                        ) {
-                                            if (softDropStarted) {
-                                                softDropStarted = false
-                                                controller.setSoftDrop(false)
-                                            }
-                                            hardDropFired = true
-                                            controller.hardDrop(currentDbBest)
-                                            change.consume()
-                                            continue
-                                        }
-                                        // Swipe leggero verso il basso -> accelera la caduta (Soft Drop) finché tieni il dito
-                                        val canEngageSoftDrop = !currentSettings.hardDropEnabled ||
-                                            elapsedSoFarMs >= TouchGestureClassifier.SOFT_DROP_HOLD_DELAY_MS
-                                        if (!softDropStarted && canEngageSoftDrop) {
+                                        // Swipe verso il basso -> Soft Drop progressivo (velocità proporzionale allo spostamento)
+                                        val intensity = TouchGestureClassifier.computeSoftDropIntensity(totalDy, stepPx)
+                                        if (intensity > 0f) {
                                             softDropStarted = true
-                                            controller.setSoftDrop(true)
-                                        } else if (softDropStarted && delta.y < -stepPx * 0.45f) {
+                                            controller.setSoftDropSpeed(intensity)
+                                        } else if (softDropStarted) {
                                             softDropStarted = false
                                             controller.setSoftDrop(false)
+                                        }
+
+                                        // Consente anche lo spostamento orizzontale senza staccare il dito
+                                        // (es. per incastrare il blocco a fine corsa durante il lock delay)
+                                        if (TouchGestureClassifier.shouldAccumulateHorizontalDuringSoftDrop(delta.x, delta.y)) {
+                                            residualDx += delta.x
+                                            while (residualDx >= stepPx) {
+                                                residualDx -= stepPx
+                                                movedHorizontally = true
+                                                controller.moveHorizontal(1)
+                                            }
+                                            while (residualDx <= -stepPx) {
+                                                residualDx += stepPx
+                                                movedHorizontally = true
+                                                controller.moveHorizontal(-1)
+                                            }
                                         }
                                         change.consume()
                                         continue
                                     }
 
                                     // Trascinamento orizzontale continuo cella per cella
-                                    if (axis != GestureAxis.VERTICAL_UP && abs(delta.x) > 0f) {
+                                    if (abs(delta.x) > 0f) {
                                         residualDx += delta.x
                                         while (residualDx >= stepPx) {
                                             residualDx -= stepPx
@@ -601,7 +630,7 @@ private fun PauseOverlay(
 
             CompactToggleRow("Vibrazione", settings.hapticsEnabled, onToggleHaptics)
             CompactToggleRow("Ghost Piece", settings.ghostPieceEnabled, onToggleGhost)
-            CompactToggleRow("Hard Drop (flick giù)", settings.hardDropEnabled, onToggleHardDrop)
+            CompactToggleRow("Hard Drop (swipe su)", settings.hardDropEnabled, onToggleHardDrop)
         }
     }
 }

@@ -93,6 +93,18 @@ class GameSessionController(
         engine.setSoftDrop(active)
     }
 
+    fun setSoftDropSpeed(intensity: Float) {
+        engine.setSoftDropSpeed(intensity)
+    }
+
+    fun holdPiece() {
+        val event = engine.holdPiece()
+        if (event != null) {
+            _uiState.value = engine.currentUiState()
+            _events.tryEmit(event)
+        }
+    }
+
     fun hardDrop(currentDbBestScore: Int) {
         val emitted = engine.hardDrop()
         val state = engine.currentUiState()

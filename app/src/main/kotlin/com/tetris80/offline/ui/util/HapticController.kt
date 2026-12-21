@@ -25,6 +25,8 @@ class HapticController(context: Context) {
         val effect = when (event) {
             EngineEvent.MOVED, EngineEvent.ROTATED ->
                 VibrationEffect.createOneShot(10L, 65)
+            EngineEvent.HELD ->
+                VibrationEffect.createOneShot(14L, 95)
             EngineEvent.LOCKED ->
                 VibrationEffect.createOneShot(18L, 120)
             EngineEvent.LINES_CLEARED ->

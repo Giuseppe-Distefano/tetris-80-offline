@@ -27,7 +27,9 @@ data class SavedGameDto(
     val activeCol: Int,
     val activeRow: Int,
     val activeRotation: Int,
-    val nextQueue: List<String>
+    val nextQueue: List<String>,
+    val heldPieceType: String? = null,
+    val holdUsedThisTurn: Boolean = false
 )
 
 data class SavedGameSummary(
@@ -81,7 +83,9 @@ class SavedGameRepository(
             activeCol = snapshot.activeCol,
             activeRow = snapshot.activeRow,
             activeRotation = snapshot.activeRotation,
-            nextQueue = snapshot.nextThree.map { it.name }
+            nextQueue = snapshot.nextThree.map { it.name },
+            heldPieceType = snapshot.heldPieceType?.name,
+            holdUsedThisTurn = snapshot.holdUsedThisTurn
         )
         val encoded = json.encodeToString(dto)
         tempFile.writeText(encoded)
@@ -109,7 +113,9 @@ class SavedGameRepository(
             activeCol = dto.activeCol,
             activeRow = dto.activeRow,
             activeRotation = dto.activeRotation,
-            nextThree = dto.nextQueue.map { TetrominoType.fromNameOrDefault(it) }
+            nextThree = dto.nextQueue.map { TetrominoType.fromNameOrDefault(it) },
+            heldPieceType = dto.heldPieceType?.let { TetrominoType.fromNameOrDefault(it) },
+            holdUsedThisTurn = dto.holdUsedThisTurn
         )
     }
 

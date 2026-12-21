@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.3`  
+**Release Version:** `0.0.4`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]
@@ -27,12 +27,12 @@ Designed for personal sideloading (`~1.2 MB` release APK), it requires no intern
 
 ### Ergonomic Portrait Layout & Touch Controls
 - **Right Side:** Pause button at the top-right and the `10 × 20` game grid aligned on the right.
-- **Left Side:** Next 3 block queue, Level / Lines / Active Timer readout, and Current Score + All-Time Best anchored at the bottom-left.
+- **Left Side:** Tappable **Hold** box (empty at game start, swap once per dropped piece), Next 3 block queue, Level / Lines / Active Timer readout, and Current Score + All-Time Best anchored at the bottom-left.
 - **Intuitive Gestures:**
   - **Swipe / drag left or right:** Move the falling piece horizontally (supports both single flicks and smooth column-by-column dragging).
-  - **Light swipe / hold down:** Accelerate fall speed (*Soft Drop*).
-  - **Tap on grid or swipe up:** Rotate the piece 90° clockwise.
-  - **Decisive / wide downward swipe (Hard Drop):** Instantly snaps and locks the piece (enabled by default; toggleable in Settings).
+  - **Swipe / drag down (Progressive Soft Drop):** Smoothly controls fall speed based on drag distance (`160 ms/row` gentle to `55 ms/row` brisk) and lets you slide left or right without lifting your finger to tuck the piece into a gap at the bottom.
+  - **Tap on grid:** Rotate the piece 90° clockwise.
+  - **Swipe up (Hard Drop):** Instantly snaps and locks the piece (enabled by default; toggleable in Settings).
 
 ### Offline Quality-of-Life Features
 - **Pause Menu & Save/Resume:** Choose to *Resume*, *Abandon & Save State* (prompting to resume or start fresh next time), or *Abandon Without Saving*.
