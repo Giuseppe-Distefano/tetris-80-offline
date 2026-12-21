@@ -12,6 +12,7 @@ flowchart TB
         Home["HomeScreen\n(Minimal Launch Hub, Best Score, Resume/New Dialog)"]
         Settings["SettingsScreen\n(Language, Start Level 0-19, Game Options)"]
         Tutorial["TutorialScreen\n(7-Step Interactive Sandbox & Skip)"]
+        Learning["LearningScreen\n(7 Pro Strategies + Animated Demo Player)"]
         Game["GameScreen\n(Left HUD + Right 10x20 Canvas & Touch Gestures)"]
         History["HistoryScreen\n(Aggregate Stats, Match List, JSON Import/Export)"]
         I18n["AppStrings / AppLanguage\n(12 Languages + System Default / EN Fallback)"]
@@ -50,6 +51,7 @@ flowchart TB
     I18n -.-> Home
     I18n -.-> Settings
     I18n -.-> Tutorial
+    I18n -.-> Learning
     I18n -.-> Game
     I18n -.-> History
 ```
@@ -75,6 +77,7 @@ app/src/
 │           ├── home/                # Minimal Home screen & Resume/New modal
 │           ├── settings/            # Dedicated Settings screen (Language, Start Level, Options)
 │           ├── tutorial/            # Interactive 7-step sandbox tutorial (first-install & on-demand)
+│           ├── learning/            # Pro Tetris Strategy Academy (7 lessons + animated Canvas player)
 │           ├── game/                # Right-aligned BoardCanvas, gestures, Pause & Game Over
 │           └── history/             # Extended stats, sorting & SAF JSON backup UI
 └── test/                            # Pure JVM JUnit 4 unit & 50-game stress test suites

@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.6`  
+**Release Version:** `0.0.7`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]
@@ -43,6 +43,7 @@ Designed for personal sideloading (`~1.2 MB` release APK), it requires no intern
 - **Minimal Home & Dedicated Settings Screen:** Home stays focused on Play, Best Score, History, and Settings; Language, Starting Level (`0–19`), and Game Options live in a clean Settings section.
 - **Multi-Language Support (12 Languages):** Automatically follows the device language (falling back to English if unsupported) with instant in-app switching across English, Italiano, Español, Français, Deutsch, Português, 中文 (简体), 日本語, 한국어, العربية, हिन्दी, and Русский.
 - **Interactive Hands-On Tutorial:** Automatically launches on first install and is always reachable from Home or the in-game **`(?)`** button (pausing any active match safely). Guides the player through 7 interactive practice steps (HUD, movement, rotation, progressive Soft Drop, Hold, Hard Drop, and a 4-line Tetris scoring demo) with an always-available Skip button.
+- **Pro Learning / Strategy Academy:** Dedicated offline learning section accessible from Home featuring **7 competitive Tetris strategies** (*Right-Well Tetris Stacking, Flat Stacking & No Dependencies, Controlled Skimming, Tucks & Lock-Delay Slides, Next-3 + Hold Synergy, Downstacking & Digging Holes, High-Speed Center-High Contour*), each paired with a crisp interactive animated demo player (Play/Pause, Replay, Step-by-Step) and structured explanations in all 12 supported languages.
 
 ---
 

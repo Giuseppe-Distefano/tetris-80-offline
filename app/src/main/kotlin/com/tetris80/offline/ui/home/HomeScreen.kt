@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.tetris80.offline.data.save.SavedGameSummary
 import com.tetris80.offline.data.settings.UserSettings
 import com.tetris80.offline.ui.i18n.LocalAppStrings
+import com.tetris80.offline.ui.learning.learningStringsFor
 import com.tetris80.offline.ui.theme.Formatters
 import com.tetris80.offline.ui.theme.TetrisColors
 
@@ -56,9 +58,13 @@ fun HomeScreen(
     onResumeSavedGame: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenTutorial: () -> Unit
+    onOpenTutorial: () -> Unit,
+    onOpenLearning: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val learningStrings = remember(settings.languageCode) {
+        learningStringsFor(settings.selectedLanguage)
+    }
     var showResumeChoiceDialog by remember { mutableStateOf(false) }
 
     Column(
@@ -193,59 +199,106 @@ fun HomeScreen(
                 )
             }
 
-            OutlinedButton(
-                onClick = onOpenHistory,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Rounded.History, contentDescription = null, tint = TetrisColors.TextPrimary)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = strings.historyButton,
-                    color = TetrisColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
-                )
+                OutlinedButton(
+                    onClick = onOpenHistory,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = TetrisColors.TextPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = strings.historyButton,
+                        color = TetrisColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Settings,
+                        contentDescription = null,
+                        tint = TetrisColors.TextPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = strings.settingsButton,
+                        color = TetrisColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
             }
 
-            OutlinedButton(
-                onClick = onOpenSettings,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Rounded.Settings, contentDescription = null, tint = TetrisColors.TextPrimary)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = strings.settingsButton,
-                    color = TetrisColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
-                )
-            }
+                OutlinedButton(
+                    onClick = onOpenTutorial,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = null,
+                        tint = TetrisColors.AccentCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = strings.tutorialButton,
+                        color = TetrisColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
 
-            OutlinedButton(
-                onClick = onOpenTutorial,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.HelpOutline,
-                    contentDescription = null,
-                    tint = TetrisColors.AccentCyan
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = strings.tutorialButton,
-                    color = TetrisColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
-                )
+                OutlinedButton(
+                    onClick = onOpenLearning,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.School,
+                        contentDescription = null,
+                        tint = TetrisColors.AccentGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = learningStrings.buttonLabel,
+                        color = TetrisColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

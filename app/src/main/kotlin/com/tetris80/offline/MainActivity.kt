@@ -29,6 +29,7 @@ import com.tetris80.offline.ui.history.HistoryScreen
 import com.tetris80.offline.ui.home.HomeScreen
 import com.tetris80.offline.ui.i18n.LocalAppStrings
 import com.tetris80.offline.ui.i18n.stringsFor
+import com.tetris80.offline.ui.learning.LearningScreen
 import com.tetris80.offline.ui.settings.SettingsScreen
 import com.tetris80.offline.ui.theme.TetrisColors
 import com.tetris80.offline.ui.theme.TetrisTheme
@@ -41,7 +42,8 @@ private enum class AppDestination {
     GAME,
     HISTORY,
     SETTINGS,
-    TUTORIAL
+    TUTORIAL,
+    LEARNING
 }
 
 class MainActivity : ComponentActivity() {
@@ -138,6 +140,9 @@ class MainActivity : ComponentActivity() {
                                 onOpenTutorial = {
                                     tutorialReturnDestination = AppDestination.HOME
                                     destination = AppDestination.TUTORIAL
+                                },
+                                onOpenLearning = {
+                                    destination = AppDestination.LEARNING
                                 }
                             )
                         }
@@ -212,6 +217,13 @@ class MainActivity : ComponentActivity() {
                                     uiScope.launch { settingsRepository.setTutorialCompleted(true) }
                                     destination = tutorialReturnDestination
                                 }
+                            )
+                        }
+
+                        AppDestination.LEARNING -> {
+                            LearningScreen(
+                                selectedLanguage = settings.selectedLanguage,
+                                onBack = { destination = AppDestination.HOME }
                             )
                         }
                     }

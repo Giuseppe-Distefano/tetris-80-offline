@@ -46,6 +46,7 @@ The suite covers:
 - Touch gesture classification: swipe-up Hard Drop, progressive-speed Soft Drop, and combined Soft Drop + lateral slide without lifting the finger (`TouchGestureClassifierTest`)
 - Multi-language locale resolution, system default detection, English fallback, and string table completeness across all 12 supported languages (`AppLanguageTest`)
 - Interactive 7-step tutorial walkthrough, Skip-to-end, restart, and scoring-step recovery (`TutorialControllerTest`)
+- Pro Learning catalog integrity (10×10 animated demo frame geometry) and 12-language lesson completeness (`LearningCatalogTest`)
 - 50-game randomized fuzz stress test with mid-game pause and snapshot save/restore round-trips (`EngineStressAndEdgeCaseTest`)
 - Atomic saved-game persistence, corrupted JSON recovery, Game-Over-only history recording, emergency background autosave, and deduplicated JSON backup import/export (`PersistenceAndBackupTest`, `GameSessionControllerTest`)
 
