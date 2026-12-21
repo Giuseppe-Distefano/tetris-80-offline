@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -54,7 +55,8 @@ fun HomeScreen(
     onStartNewGame: (Int) -> Unit,
     onResumeSavedGame: () -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenTutorial: () -> Unit
 ) {
     val strings = LocalAppStrings.current
     var showResumeChoiceDialog by remember { mutableStateOf(false) }
@@ -212,13 +214,34 @@ fun HomeScreen(
                 onClick = onOpenSettings,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .height(50.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(Icons.Rounded.Settings, contentDescription = null, tint = TetrisColors.TextPrimary)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = strings.settingsButton,
+                    color = TetrisColors.TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
+            }
+
+            OutlinedButton(
+                onClick = onOpenTutorial,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.HelpOutline,
+                    contentDescription = null,
+                    tint = TetrisColors.AccentCyan
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings.tutorialButton,
                     color = TetrisColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp

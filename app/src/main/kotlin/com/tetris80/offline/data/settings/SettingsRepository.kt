@@ -22,7 +22,8 @@ data class UserSettings(
     val ghostPieceEnabled: Boolean = true,
     val hardDropEnabled: Boolean = true,
     val lastStartLevel: Int = 0,
-    val languageCode: String = AppLanguage.SYSTEM.code
+    val languageCode: String = AppLanguage.SYSTEM.code,
+    val tutorialCompleted: Boolean = false
 ) {
     val selectedLanguage: AppLanguage get() = AppLanguage.fromCode(languageCode)
 }
@@ -38,7 +39,8 @@ class SettingsRepository(private val context: Context) {
                 ClassicRules.MIN_START_LEVEL,
                 ClassicRules.MAX_START_LEVEL
             ),
-            languageCode = AppLanguage.fromCode(prefs[KEY_LANGUAGE]).code
+            languageCode = AppLanguage.fromCode(prefs[KEY_LANGUAGE]).code,
+            tutorialCompleted = prefs[KEY_TUTORIAL_COMPLETED] ?: false
         )
     }
 
@@ -64,11 +66,16 @@ class SettingsRepository(private val context: Context) {
         context.settingsDataStore.edit { it[KEY_LANGUAGE] = normalized }
     }
 
+    suspend fun setTutorialCompleted(completed: Boolean) {
+        context.settingsDataStore.edit { it[KEY_TUTORIAL_COMPLETED] = completed }
+    }
+
     companion object {
         private val KEY_HAPTICS = booleanPreferencesKey("haptics_enabled")
         private val KEY_GHOST = booleanPreferencesKey("ghost_piece_enabled")
         private val KEY_HARD_DROP = booleanPreferencesKey("hard_drop_enabled")
         private val KEY_LAST_START_LEVEL = intPreferencesKey("last_start_level")
         private val KEY_LANGUAGE = stringPreferencesKey("app_language")
+        private val KEY_TUTORIAL_COMPLETED = booleanPreferencesKey("tutorial_completed")
     }
 }

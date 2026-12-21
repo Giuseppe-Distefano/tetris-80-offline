@@ -54,6 +54,9 @@ class AppLanguageTest {
             assertTrue("pauseTitle blank for $lang", s.pauseTitle.isNotBlank())
             assertTrue("gameOverTitle blank for $lang", s.gameOverTitle.isNotBlank())
             assertTrue("levelDescription blank for $lang", s.levelDescription(5).isNotBlank())
+            assertTrue("tutorialButton blank for $lang", s.tutorialButton.isNotBlank())
+            assertTrue("tutorial.skipAction blank for $lang", s.tutorial.skipAction.isNotBlank())
+            assertTrue("tutorial.completedTitle blank for $lang", s.tutorial.completedTitle.isNotBlank())
         }
     }
 }

@@ -44,6 +44,29 @@ enum class AppLanguage(
     }
 }
 
+data class TutorialStepText(
+    val title: String,
+    val body: String,
+    val actionHint: String
+)
+
+data class TutorialStrings(
+    val headerTitle: String,
+    val skipAction: String,
+    val stepCounter: (current: Int, total: Int) -> String,
+    val overviewHud: TutorialStepText,
+    val tryMove: TutorialStepText,
+    val tryRotate: TutorialStepText,
+    val trySoftDrop: TutorialStepText,
+    val tryHold: TutorialStepText,
+    val tryHardDrop: TutorialStepText,
+    val tryScoring: TutorialStepText,
+    val completedTitle: String,
+    val completedBody: String,
+    val finishAction: String,
+    val replayAction: String
+)
+
 data class AppStrings(
     val locale: Locale,
     // App & Home
@@ -53,6 +76,8 @@ data class AppStrings(
     val startOrResumeGame: String,
     val historyButton: String,
     val settingsButton: String,
+    val tutorialButton: String,
+    val tutorialIconDesc: String,
     val savedGameHint: (level: Int, score: String, timer: String) -> String,
     val currentStartLevelHint: (level: Int, speedDesc: String) -> String,
     val resumeDialogTitle: String,
@@ -133,7 +158,9 @@ data class AppStrings(
     val exportOpenFileError: String,
     val importReadFileError: String,
     val importSuccess: (imported: Int, skipped: Int) -> String,
-    val importInvalidJson: (msg: String) -> String
+    val importInvalidJson: (msg: String) -> String,
+    // Tutorial
+    val tutorial: TutorialStrings
 ) {
     fun levelDescription(level: Int): String = when {
         level <= 2 -> speedCalm
@@ -172,6 +199,8 @@ private val EnglishStrings = AppStrings(
     startOrResumeGame = "START / RESUME GAME",
     historyButton = "MATCH HISTORY",
     settingsButton = "SETTINGS",
+    tutorialButton = "TUTORIAL",
+    tutorialIconDesc = "Tutorial",
     savedGameHint = { lvl, score, timer -> "Saved game: Lv. $lvl • $score pts • $timer" },
     currentStartLevelHint = { lvl, desc -> "Start level ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Saved game found",
@@ -248,7 +277,51 @@ private val EnglishStrings = AppStrings(
     exportOpenFileError = "Unable to open destination file",
     importReadFileError = "Unable to read selected file",
     importSuccess = { imp, skip -> "Imported $imp new games ($skip already present)" },
-    importInvalidJson = { msg -> "Invalid JSON file: $msg" }
+    importInvalidJson = { msg -> "Invalid JSON file: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIAL",
+        skipAction = "Skip",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Game Screen",
+            body = "On the left you see HOLD (saved piece), NEXT 3 upcoming pieces, LEVEL/LINES/TIME, and your SCORE & BEST. On the right is the 10×20 grid with the Ghost Piece landing outline.",
+            actionHint = "Tap the grid to start practicing"
+        ),
+        tryMove = TutorialStepText(
+            title = "Move Left & Right",
+            body = "Swipe or drag horizontally on the grid to shift the falling piece column by column.",
+            actionHint = "Try it: swipe left or right"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Rotate Piece",
+            body = "Tap anywhere on the grid to rotate the active piece 90° clockwise.",
+            actionHint = "Try it: tap the grid to rotate"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Progressive Soft Drop",
+            body = "Drag downward to speed up the fall (further down = faster). You can also slide left or right without lifting your finger to tuck the piece into a gap.",
+            actionHint = "Try it: drag downward on the grid"
+        ),
+        tryHold = TutorialStepText(
+            title = "Hold Piece",
+            body = "Tap the HOLD box at the top-left to store the current piece and swap it for later (once per dropped piece).",
+            actionHint = "Try it: tap the highlighted HOLD box"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Swipe upward to instantly drop and lock the piece at the Ghost Piece position (toggleable in Settings).",
+            actionHint = "Try it: swipe up on the grid"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Classic 1980s Scoring",
+            body = "Clear 1 / 2 / 3 / 4 lines for 40 / 100 / 300 / 1200 × (level + 1) points, plus +1 per row dropped voluntarily. Every 10 lines increases the level!",
+            actionHint = "Try it: drop the piece (swipe up or down) to clear a Tetris!"
+        ),
+        completedTitle = "You're ready to play!",
+        completedBody = "You can reopen this tutorial anytime from Home or via the (?) button during a match.",
+        finishAction = "Done",
+        replayAction = "Replay tutorial"
+    )
 )
 
 private val ItalianStrings = AppStrings(
@@ -259,6 +332,8 @@ private val ItalianStrings = AppStrings(
     startOrResumeGame = "INIZIA / RIPRENDI PARTITA",
     historyButton = "STORICO PARTITE",
     settingsButton = "IMPOSTAZIONI",
+    tutorialButton = "TUTORIAL",
+    tutorialIconDesc = "Tutorial",
     savedGameHint = { lvl, score, timer -> "Partita salvata: Liv. $lvl • $score pt • $timer" },
     currentStartLevelHint = { lvl, desc -> "Livello di partenza ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Partita salvata trovata",
@@ -335,7 +410,51 @@ private val ItalianStrings = AppStrings(
     exportOpenFileError = "Impossibile aprire il file di destinazione",
     importReadFileError = "Impossibile leggere il file selezionato",
     importSuccess = { imp, skip -> "Importate $imp nuove partite ($skip già presenti)" },
-    importInvalidJson = { msg -> "File JSON non valido: $msg" }
+    importInvalidJson = { msg -> "File JSON non valido: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIAL",
+        skipAction = "Salta",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Schermata di gioco",
+            body = "A sinistra trovi HOLD (blocco in memoria), i PROSSIMI 3 blocchi, LIVELLO/LINEE/TEMPO e PUNTEGGIO/RECORD. A destra c'è la griglia 10×20 con l'ombra di atterraggio (Ghost Piece).",
+            actionHint = "Tocca la griglia per iniziare la pratica"
+        ),
+        tryMove = TutorialStepText(
+            title = "Spostamento laterale",
+            body = "Fai swipe o trascina a destra e sinistra sulla griglia per spostare il blocco colonna per colonna.",
+            actionHint = "Prova ora: trascina a destra o sinistra"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Rotazione del blocco",
+            body = "Fai un tap sulla griglia per ruotare il blocco attivo di 90° in senso orario.",
+            actionHint = "Prova ora: tocca la griglia per ruotare"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Soft Drop progressivo",
+            body = "Trascina verso il basso per accelerare la caduta (più scendi, più è veloce). Puoi anche scorrere lateralmente senza staccare il dito per incastrare il blocco.",
+            actionHint = "Prova ora: trascina verso il basso"
+        ),
+        tryHold = TutorialStepText(
+            title = "Funzione Hold",
+            body = "Tocca il riquadro HOLD in alto a sinistra per mettere da parte il blocco corrente e scambiarlo in seguito (una volta per blocco piazzato).",
+            actionHint = "Prova ora: tocca il riquadro HOLD evidenziato"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Fai swipe verso l'alto per piazzare e fissare istantaneamente il blocco nella posizione finale (attivabile/disattivabile nelle Impostazioni).",
+            actionHint = "Prova ora: fai swipe verso l'alto"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Punteggio anni '80",
+            body = "Elimina 1 / 2 / 3 / 4 righe per 40 / 100 / 300 / 1200 × (livello + 1) punti, più +1 punto per riga accelerata. Ogni 10 righe il livello sale!",
+            actionHint = "Prova ora: fai cadere il blocco (swipe su o giù) per fare Tetris!"
+        ),
+        completedTitle = "Sei pronto a giocare!",
+        completedBody = "Puoi rivedere questo tutorial in qualsiasi momento dalla Home o dal tasto (?) durante la partita.",
+        finishAction = "Inizia",
+        replayAction = "Ripeti tutorial"
+    )
 )
 
 private val SpanishStrings = AppStrings(
@@ -346,6 +465,8 @@ private val SpanishStrings = AppStrings(
     startOrResumeGame = "INICIAR / REANUDAR",
     historyButton = "HISTORIAL",
     settingsButton = "AJUSTES",
+    tutorialButton = "TUTORIAL",
+    tutorialIconDesc = "Tutorial",
     savedGameHint = { lvl, score, timer -> "Partida guardada: Nv. $lvl • $score pts • $timer" },
     currentStartLevelHint = { lvl, desc -> "Nivel inicial ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Partida guardada",
@@ -422,7 +543,51 @@ private val SpanishStrings = AppStrings(
     exportOpenFileError = "No se pudo abrir el archivo de destino",
     importReadFileError = "No se pudo leer el archivo seleccionado",
     importSuccess = { imp, skip -> "Importadas $imp partidas nuevas ($skip duplicadas)" },
-    importInvalidJson = { msg -> "Archivo JSON no válido: $msg" }
+    importInvalidJson = { msg -> "Archivo JSON no válido: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIAL",
+        skipAction = "Saltar",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Pantalla de juego",
+            body = "A la izquierda verás HOLD (pieza guardada), las 3 SIGUIENTES piezas, NIVEL/LÍNEAS/TIEMPO y PUNTOS/RÉCORD. A la derecha está la cuadrícula 10×20 con la pieza fantasma.",
+            actionHint = "Toca la cuadrícula para empezar la práctica"
+        ),
+        tryMove = TutorialStepText(
+            title = "Mover a los lados",
+            body = "Desliza horizontalmente sobre la cuadrícula para mover la pieza columna por columna.",
+            actionHint = "Pruébalo: desliza a izquierda o derecha"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Rotar pieza",
+            body = "Toca la cuadrícula para rotar la pieza activa 90° en sentido horario.",
+            actionHint = "Pruébalo: toca la cuadrícula para rotar"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Caída suave progresiva",
+            body = "Desliza hacia abajo para acelerar la caída (cuanto más bajes, más rápido). También puedes moverte a los lados sin levantar el dedo.",
+            actionHint = "Pruébalo: desliza hacia abajo"
+        ),
+        tryHold = TutorialStepText(
+            title = "Función Hold",
+            body = "Toca el recuadro HOLD arriba a la izquierda para guardar la pieza actual y cambiarla después (una vez por pieza fijada).",
+            actionHint = "Pruébalo: toca el recuadro HOLD resaltado"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Desliza hacia arriba para colocar y fijar la pieza al instante en su posición final (configurable en Ajustes).",
+            actionHint = "Pruébalo: desliza hacia arriba"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Puntuación clásica",
+            body = "Completa 1 / 2 / 3 / 4 líneas para ganar 40 / 100 / 300 / 1200 × (nivel + 1) puntos, más +1 por fila acelerada. ¡Cada 10 líneas subes de nivel!",
+            actionHint = "Pruébalo: deja caer la pieza (arriba o abajo) para hacer Tetris"
+        ),
+        completedTitle = "¡Listo para jugar!",
+        completedBody = "Puedes abrir este tutorial cuando quieras desde Inicio o con el botón (?) durante una partida.",
+        finishAction = "Listo",
+        replayAction = "Repetir tutorial"
+    )
 )
 
 private val FrenchStrings = AppStrings(
@@ -433,6 +598,8 @@ private val FrenchStrings = AppStrings(
     startOrResumeGame = "JOUER / REPRENDRE",
     historyButton = "HISTORIQUE",
     settingsButton = "PARAMÈTRES",
+    tutorialButton = "TUTORIEL",
+    tutorialIconDesc = "Tutoriel",
     savedGameHint = { lvl, score, timer -> "Partie sauvegardée : Niv. $lvl • $score pts • $timer" },
     currentStartLevelHint = { lvl, desc -> "Niveau de départ ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Partie sauvegardée",
@@ -509,7 +676,51 @@ private val FrenchStrings = AppStrings(
     exportOpenFileError = "Impossible d'ouvrir le fichier de destination",
     importReadFileError = "Impossible de lire le fichier sélectionné",
     importSuccess = { imp, skip -> "$imp nouvelles parties importées ($skip déjà présentes)" },
-    importInvalidJson = { msg -> "Fichier JSON invalide : $msg" }
+    importInvalidJson = { msg -> "Fichier JSON invalide : $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIEL",
+        skipAction = "Passer",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Écran de jeu",
+            body = "À gauche : HOLD (pièce en réserve), les 3 SUIVANTES, NIVEAU/LIGNES/TEMPS et SCORE/RECORD. À droite : la grille 10×20 avec la pièce fantôme.",
+            actionHint = "Touchez la grille pour commencer"
+        ),
+        tryMove = TutorialStepText(
+            title = "Déplacement latéral",
+            body = "Glissez horizontalement sur la grille pour déplacer la pièce colonne par colonne.",
+            actionHint = "Essayez : glissez à gauche ou à droite"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Rotation",
+            body = "Touchez la grille pour faire pivoter la pièce de 90° dans le sens horaire.",
+            actionHint = "Essayez : touchez la grille pour pivoter"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Chute douce progressive",
+            body = "Glissez vers le bas pour accélérer la chute (plus vous descendez, plus c'est rapide). Vous pouvez aussi glisser latéralement sans lever le doigt.",
+            actionHint = "Essayez : glissez vers le bas"
+        ),
+        tryHold = TutorialStepText(
+            title = "Fonction Hold",
+            body = "Touchez la case HOLD en haut à gauche pour mettre la pièce de côté et l'échanger plus tard (une fois par pièce posée).",
+            actionHint = "Essayez : touchez la case HOLD en surbrillance"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Glissez vers le haut pour poser et verrouiller instantanément la pièce à sa position finale (réglable dans les Paramètres).",
+            actionHint = "Essayez : glissez vers le haut"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Score classique 80s",
+            body = "Effacez 1 / 2 / 3 / 4 lignes pour 40 / 100 / 300 / 1200 × (niveau + 1) points, plus +1 par ligne accélérée. Le niveau monte toutes les 10 lignes !",
+            actionHint = "Essayez : faites tomber la pièce (haut ou bas) pour un Tetris !"
+        ),
+        completedTitle = "Prêt à jouer !",
+        completedBody = "Vous pouvez rouvrir ce tutoriel à tout moment depuis l'accueil ou via le bouton (?) en partie.",
+        finishAction = "Terminer",
+        replayAction = "Rejouer le tutoriel"
+    )
 )
 
 private val GermanStrings = AppStrings(
@@ -520,6 +731,8 @@ private val GermanStrings = AppStrings(
     startOrResumeGame = "STARTEN / FORTSETZEN",
     historyButton = "SPIELVERLAUF",
     settingsButton = "EINSTELLUNGEN",
+    tutorialButton = "TUTORIAL",
+    tutorialIconDesc = "Tutorial",
     savedGameHint = { lvl, score, timer -> "Gespeichert: Lv. $lvl • $score Pkt • $timer" },
     currentStartLevelHint = { lvl, desc -> "Startlevel ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Gespeichertes Spiel",
@@ -596,7 +809,51 @@ private val GermanStrings = AppStrings(
     exportOpenFileError = "Zieldatei konnte nicht geöffnet werden",
     importReadFileError = "Ausgewählte Datei konnte nicht gelesen werden",
     importSuccess = { imp, skip -> "$imp neue Spiele importiert ($skip bereits vorhanden)" },
-    importInvalidJson = { msg -> "Ungültige JSON-Datei: $msg" }
+    importInvalidJson = { msg -> "Ungültige JSON-Datei: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIAL",
+        skipAction = "Überspringen",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Spielbildschirm",
+            body = "Links siehst du HOLD (gespeicherter Stein), die 3 NÄCHSTEN Steine, LEVEL/ZEILEN/ZEIT sowie PUNKTE/REKORD. Rechts liegt das 10×20-Feld mit Geisterstein.",
+            actionHint = "Tippe auf das Spielfeld, um zu starten"
+        ),
+        tryMove = TutorialStepText(
+            title = "Seitwärts bewegen",
+            body = "Wische horizontal über das Spielfeld, um den Stein Spalte für Spalte zu verschieben.",
+            actionHint = "Probiere es: nach links oder rechts wischen"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Stein drehen",
+            body = "Tippe auf das Spielfeld, um den aktuellen Stein um 90° im Uhrzeigersinn zu drehen.",
+            actionHint = "Probiere es: zum Drehen auf das Feld tippen"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Progressiver Soft Drop",
+            body = "Ziehe nach unten, um den Fall zu beschleunigen (weiter unten = schneller). Du kannst auch seitlich schieben, ohne den Finger anzuheben.",
+            actionHint = "Probiere es: nach unten ziehen"
+        ),
+        tryHold = TutorialStepText(
+            title = "Hold-Funktion",
+            body = "Tippe oben links auf HOLD, um den aktuellen Stein zu speichern und später zu tauschen (einmal pro abgelegtem Stein).",
+            actionHint = "Probiere es: auf das markierte HOLD-Feld tippen"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Wische nach oben, um den Stein sofort an der Landeposition zu fixieren (in den Einstellungen umschaltbar).",
+            actionHint = "Probiere es: nach oben wischen"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Klassische 80er-Punkte",
+            body = "1 / 2 / 3 / 4 Zeilen geben 40 / 100 / 300 / 1200 × (Level + 1) Punkte plus +1 pro beschleunigter Zeile. Alle 10 Zeilen steigt das Level!",
+            actionHint = "Probiere es: Stein ablegen (hoch oder runter) für einen Tetris!"
+        ),
+        completedTitle = "Bereit zum Spielen!",
+        completedBody = "Du kannst dieses Tutorial jederzeit im Hauptmenü oder über (?) im Spiel erneut öffnen.",
+        finishAction = "Fertig",
+        replayAction = "Tutorial wiederholen"
+    )
 )
 
 private val PortugueseStrings = AppStrings(
@@ -607,6 +864,8 @@ private val PortugueseStrings = AppStrings(
     startOrResumeGame = "INICIAR / CONTINUAR",
     historyButton = "HISTÓRICO",
     settingsButton = "CONFIGURAÇÕES",
+    tutorialButton = "TUTORIAL",
+    tutorialIconDesc = "Tutorial",
     savedGameHint = { lvl, score, timer -> "Jogo salvo: Nv. $lvl • $score pts • $timer" },
     currentStartLevelHint = { lvl, desc -> "Nível inicial ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Jogo salvo encontrado",
@@ -683,7 +942,51 @@ private val PortugueseStrings = AppStrings(
     exportOpenFileError = "Não foi possível abrir o arquivo de destino",
     importReadFileError = "Não foi possível ler o arquivo selecionado",
     importSuccess = { imp, skip -> "$imp novos jogos importados ($skip duplicados)" },
-    importInvalidJson = { msg -> "Arquivo JSON inválido: $msg" }
+    importInvalidJson = { msg -> "Arquivo JSON inválido: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "TUTORIAL",
+        skipAction = "Pular",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Tela de jogo",
+            body = "À esquerda ficam HOLD (peça guardada), PRÓXIMAS 3 peças, NÍVEL/LINHAS/TEMPO e PONTOS/RECORDE. À direita está a grade 10×20 com a peça fantasma.",
+            actionHint = "Toque na grade para começar a praticar"
+        ),
+        tryMove = TutorialStepText(
+            title = "Mover para os lados",
+            body = "Deslize horizontalmente na grade para mover a peça coluna por coluna.",
+            actionHint = "Teste agora: deslize para a esquerda ou direita"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Girar peça",
+            body = "Toque na grade para girar a peça ativa 90° no sentido horário.",
+            actionHint = "Teste agora: toque na grade para girar"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Soft Drop progressivo",
+            body = "Arraste para baixo para acelerar a queda (quanto mais para baixo, mais rápido). Você também pode deslizar para os lados sem tirar o dedo.",
+            actionHint = "Teste agora: arraste para baixo"
+        ),
+        tryHold = TutorialStepText(
+            title = "Função Hold",
+            body = "Toque na caixa HOLD no canto superior esquerdo para guardar a peça atual e trocá-la depois (uma vez por peça fixada).",
+            actionHint = "Teste agora: toque na caixa HOLD destacada"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Hard Drop",
+            body = "Deslize para cima para posicionar e fixar a peça instantaneamente na posição final (opcional nas Configurações).",
+            actionHint = "Teste agora: deslize para cima"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Pontuação clássica",
+            body = "Complete 1 / 2 / 3 / 4 linhas para ganhar 40 / 100 / 300 / 1200 × (nível + 1) pontos, mais +1 por linha acelerada. A cada 10 linhas o nível sobe!",
+            actionHint = "Teste agora: solte a peça (cima ou baixo) para fazer um Tetris!"
+        ),
+        completedTitle = "Pronto para jogar!",
+        completedBody = "Você pode reabrir este tutorial quando quiser na tela inicial ou pelo botão (?) durante o jogo.",
+        finishAction = "Concluir",
+        replayAction = "Repetir tutorial"
+    )
 )
 
 private val ChineseStrings = AppStrings(
@@ -694,6 +997,8 @@ private val ChineseStrings = AppStrings(
     startOrResumeGame = "开始 / 继续游戏",
     historyButton = "历史记录",
     settingsButton = "设置",
+    tutorialButton = "教程",
+    tutorialIconDesc = "教程",
     savedGameHint = { lvl, score, timer -> "已存档：等级 $lvl • $score 分 • $timer" },
     currentStartLevelHint = { lvl, desc -> "起始等级 ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "发现已存档的游戏",
@@ -770,7 +1075,51 @@ private val ChineseStrings = AppStrings(
     exportOpenFileError = "无法打开目标文件",
     importReadFileError = "无法读取所选文件",
     importSuccess = { imp, skip -> "已导入 $imp 条新记录（跳过 $skip 条重复）" },
-    importInvalidJson = { msg -> "无效的 JSON 文件：$msg" }
+    importInvalidJson = { msg -> "无效的 JSON 文件：$msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "新手教程",
+        skipAction = "跳过",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "游戏界面",
+            body = "左侧显示暂存区(HOLD)、接下来3个方块、等级/行数/时间及分数/最高分；右侧是10×20棋盘与落点预览。",
+            actionHint = "点击棋盘开始互动练习"
+        ),
+        tryMove = TutorialStepText(
+            title = "左右移动",
+            body = "在棋盘上左右滑动，可逐列移动下落的方块。",
+            actionHint = "试一试：向左或向右滑动"
+        ),
+        tryRotate = TutorialStepText(
+            title = "旋转方块",
+            body = "轻点棋盘任意位置，将当前方块顺时针旋转 90°。",
+            actionHint = "试一试：轻点棋盘旋转"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "渐进式缓降",
+            body = "向下拖动可加快下落速度（拖得越低越快），且无需抬手即可左右微调卡位。",
+            actionHint = "试一试：向下拖动方块"
+        ),
+        tryHold = TutorialStepText(
+            title = "暂存功能 (Hold)",
+            body = "点击左上角的暂存框，可将当前方块存入备用并与已有方块交换（每次落块限用一次）。",
+            actionHint = "试一试：点击高亮的暂存框"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "瞬降 (Hard Drop)",
+            body = "向上滑动可将方块瞬间落到底部并锁定（可在设置中开关）。",
+            actionHint = "试一试：向上滑动"
+        ),
+        tryScoring = TutorialStepText(
+            title = "经典计分规则",
+            body = "消除 1/2/3/4 行分别得 40/100/300/1200 × (等级+1) 分，主动下落每行 +1 分。每消 10 行升一级！",
+            actionHint = "试一试：上滑或下滑落块完成四行消除！"
+        ),
+        completedTitle = "准备就绪！",
+        completedBody = "你随时可以在主界面或游戏中的 (?) 按钮重新打开本教程。",
+        finishAction = "完成",
+        replayAction = "再看一遍"
+    )
 )
 
 private val JapaneseStrings = AppStrings(
@@ -781,6 +1130,8 @@ private val JapaneseStrings = AppStrings(
     startOrResumeGame = "開始 / 再開",
     historyButton = "プレイ履歴",
     settingsButton = "設定",
+    tutorialButton = "チュートリアル",
+    tutorialIconDesc = "チュートリアル",
     savedGameHint = { lvl, score, timer -> "中断データ: Lv.$lvl • $score pt • $timer" },
     currentStartLevelHint = { lvl, desc -> "開始レベル ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "中断データがあります",
@@ -857,7 +1208,51 @@ private val JapaneseStrings = AppStrings(
     exportOpenFileError = "保存先ファイルを開けませんでした",
     importReadFileError = "選択したファイルを読み込めませんでした",
     importSuccess = { imp, skip -> "$imp 件をインポートしました（重複 $skip 件）" },
-    importInvalidJson = { msg -> "無効なJSONファイル: $msg" }
+    importInvalidJson = { msg -> "無効なJSONファイル: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "チュートリアル",
+        skipAction = "スキップ",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "ゲーム画面の見方",
+            body = "左側にHOLD（保管ブロック）、NEXT（次の3つ）、レベル/ライン/時間、スコア/ベストが表示されます。右側が10×20の盤面とゴースト表示です。",
+            actionHint = "盤面をタップして練習を始めましょう"
+        ),
+        tryMove = TutorialStepText(
+            title = "左右に移動",
+            body = "盤面を左右にスワイプ・ドラッグすると、ブロックを1列ずつ動かせます。",
+            actionHint = "試してみよう：左右にスワイプ"
+        ),
+        tryRotate = TutorialStepText(
+            title = "ブロックを回転",
+            body = "盤面をタップすると、ブロックが時計回りに90°回転します。",
+            actionHint = "試してみよう：盤面をタップして回転"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "速度調整ソフトドロップ",
+            body = "下にドラッグすると落下を加速できます（下に引くほど高速）。指を離さず左右に動かして隙間に滑り込ませることもできます。",
+            actionHint = "試してみよう：下にドラッグ"
+        ),
+        tryHold = TutorialStepText(
+            title = "ホールド機能",
+            body = "左上のHOLD枠をタップすると、現在のブロックを保管して入れ替えられます（1ブロックにつき1回）。",
+            actionHint = "試してみよう：光っているHOLD枠をタップ"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "ハードドロップ",
+            body = "上にスワイプすると、ゴースト位置まで一瞬で落として固定します（設定でオン/オフ可能）。",
+            actionHint = "試してみよう：上にスワイプ"
+        ),
+        tryScoring = TutorialStepText(
+            title = "クラシック得点ルール",
+            body = "1/2/3/4ライン消しで 40/100/300/1200 × (レベル+1) 点、手動落下は1段ごとに+1点。10ラインごとにレベルアップ！",
+            actionHint = "試してみよう：ブロックを落としてテトリスを決めよう！"
+        ),
+        completedTitle = "準備完了！",
+        completedBody = "このチュートリアルはホーム画面やプレイ中の (?) ボタンからいつでも見直せます。",
+        finishAction = "完了",
+        replayAction = "もう一度見る"
+    )
 )
 
 private val KoreanStrings = AppStrings(
@@ -868,6 +1263,8 @@ private val KoreanStrings = AppStrings(
     startOrResumeGame = "시작 / 이어하기",
     historyButton = "게임 기록",
     settingsButton = "설정",
+    tutorialButton = "튜토리얼",
+    tutorialIconDesc = "튜토리얼",
     savedGameHint = { lvl, score, timer -> "저장된 게임: Lv.$lvl • $score 점 • $timer" },
     currentStartLevelHint = { lvl, desc -> "시작 레벨 ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "저장된 게임 발견",
@@ -944,7 +1341,51 @@ private val KoreanStrings = AppStrings(
     exportOpenFileError = "대상 파일을 열 수 없습니다",
     importReadFileError = "선택한 파일을 읽을 수 없습니다",
     importSuccess = { imp, skip -> "새 기록 $imp 건 가져옴 (중복 $skip 건)" },
-    importInvalidJson = { msg -> "잘못된 JSON 파일: $msg" }
+    importInvalidJson = { msg -> "잘못된 JSON 파일: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "튜토리얼",
+        skipAction = "건너뛰기",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "게임 화면 안내",
+            body = "왼쪽에 HOLD(보관 블록), 다음 3개 블록, 레벨/줄/시간, 점수/최고 기록이 표시됩니다. 오른쪽은 고스트 블록이 표시되는 10×20 보드입니다.",
+            actionHint = "보드를 탭하여 연습을 시작하세요"
+        ),
+        tryMove = TutorialStepText(
+            title = "좌우 이동",
+            body = "보드를 좌우로 스와이프하거나 드래그하여 블록을 한 칸씩 이동합니다.",
+            actionHint = "해 보세요: 왼쪽 또는 오른쪽으로 스와이프"
+        ),
+        tryRotate = TutorialStepText(
+            title = "블록 회전",
+            body = "보드를 탭하면 현재 블록이 시계 방향으로 90° 회전합니다.",
+            actionHint = "해 보세요: 보드를 탭하여 회전"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "가변 소프트 드롭",
+            body = "아래로 드래그하면 낙하 속도가 빨라집니다(더 내릴수록 빠름). 손을 떼지 않고 좌우로 밀어 빈칸에 끼워 넣을 수도 있습니다.",
+            actionHint = "해 보세요: 아래로 드래그"
+        ),
+        tryHold = TutorialStepText(
+            title = "홀드 (Hold)",
+            body = "왼쪽 위 HOLD 칸을 탭하면 현재 블록을 보관하고 교체할 수 있습니다(블록당 1회).",
+            actionHint = "해 보세요: 강조된 HOLD 칸을 탭하세요"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "하드 드롭",
+            body = "위로 스와이프하면 고스트 위치에 블록을 즉시 고정합니다(설정에서 켜고 끌 수 있음).",
+            actionHint = "해 보세요: 위로 스와이프"
+        ),
+        tryScoring = TutorialStepText(
+            title = "클래식 점수 규칙",
+            body = "1/2/3/4줄 제거 시 40/100/300/1200 × (레벨+1)점, 수동 낙하 시 줄당 +1점! 10줄마다 레벨이 오릅니다.",
+            actionHint = "해 보세요: 블록을 떨어뜨려 테트리스를 완성하세요!"
+        ),
+        completedTitle = "준비 완료!",
+        completedBody = "홈 화면이나 게임 중 (?) 버튼으로 언제든 튜토리얼을 다시 볼 수 있습니다.",
+        finishAction = "완료",
+        replayAction = "다시 보기"
+    )
 )
 
 private val ArabicStrings = AppStrings(
@@ -955,6 +1396,8 @@ private val ArabicStrings = AppStrings(
     startOrResumeGame = "ابدأ / استئناف",
     historyButton = "سجل المباريات",
     settingsButton = "الإعدادات",
+    tutorialButton = "دليل اللعب",
+    tutorialIconDesc = "دليل اللعب",
     savedGameHint = { lvl, score, timer -> "لعبة محفوظة: مستوى $lvl • $score نقطة • $timer" },
     currentStartLevelHint = { lvl, desc -> "مستوى البداية ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "تم العثور على لعبة محفوظة",
@@ -1031,7 +1474,51 @@ private val ArabicStrings = AppStrings(
     exportOpenFileError = "تعذر فتح ملف الوجهة",
     importReadFileError = "تعذر قراءة الملف المحدد",
     importSuccess = { imp, skip -> "تم استيراد $imp مباريات جديدة ($skip مكررة)" },
-    importInvalidJson = { msg -> "ملف JSON غير صالح: $msg" }
+    importInvalidJson = { msg -> "ملف JSON غير صالح: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "دليل اللعب",
+        skipAction = "تخطي",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "شاشة اللعب",
+            body = "على اليسار تجد خانة الحفظ (HOLD) والقطع الثلاث التالية والمستوى والصفوف والوقت والنقاط. وعلى اليمين شبكة 10×20 مع ظل القطعة.",
+            actionHint = "المس الشبكة لبدء التدريب"
+        ),
+        tryMove = TutorialStepText(
+            title = "التحريك يميناً ويساراً",
+            body = "اسحب أفقياً على الشبكة لتحريك القطعة عموداً تلو الآخر.",
+            actionHint = "جرّب الآن: اسحب لليسار أو اليمين"
+        ),
+        tryRotate = TutorialStepText(
+            title = "تدوير القطعة",
+            body = "انقر على الشبكة لتدوير القطعة 90° باتجاه عقارب الساعة.",
+            actionHint = "جرّب الآن: انقر على الشبكة للتدوير"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "الهبوط السريع التدريجي",
+            body = "اسحب للأسفل لتسريع الهبوط (كلما سحبت أكثر زادت السرعة). يمكنك أيضاً التحريك جانبياً دون رفع إصبعك.",
+            actionHint = "جرّب الآن: اسحب للأسفل"
+        ),
+        tryHold = TutorialStepText(
+            title = "ميزة الحفظ (Hold)",
+            body = "انقر على خانة الحفظ أعلى اليسار لتخزين القطعة الحالية وتبديلها لاحقاً (مرة واحدة لكل قطعة).",
+            actionHint = "جرّب الآن: انقر على خانة الحفظ المميزة"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "الإسقاط الفوري",
+            body = "اسحب للأعلى لتثبيت القطعة فوراً في موضع الظل (يمكن تفعيله أو إيقافه من الإعدادات).",
+            actionHint = "جرّب الآن: اسحب للأعلى"
+        ),
+        tryScoring = TutorialStepText(
+            title = "نظام النقاط الكلاسيكي",
+            body = "إزالة 1/2/3/4 صفوف تمنح 40/100/300/1200 × (المستوى+1) نقطة، بالإضافة إلى +1 لكل صف تهبطه يدوياً. كل 10 صفوف يرتفع المستوى!",
+            actionHint = "جرّب الآن: أسقط القطعة (سحب للأعلى أو الأسفل) لتحقيق تتريس!"
+        ),
+        completedTitle = "أنت جاهز للعب!",
+        completedBody = "يمكنك فتح هذا الدليل في أي وقت من القائمة الرئيسية أو عبر زر (?) أثناء اللعب.",
+        finishAction = "إنهاء",
+        replayAction = "إعادة الدليل"
+    )
 )
 
 private val HindiStrings = AppStrings(
@@ -1042,6 +1529,8 @@ private val HindiStrings = AppStrings(
     startOrResumeGame = "शुरू / जारी रखें",
     historyButton = "मैच इतिहास",
     settingsButton = "सेटिंग्स",
+    tutorialButton = "ट्यूटोरियल",
+    tutorialIconDesc = "ट्यूटोरियल",
     savedGameHint = { lvl, score, timer -> "सहेजा गया खेल: स्तर $lvl • $score अंक • $timer" },
     currentStartLevelHint = { lvl, desc -> "प्रारंभिक स्तर ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "सहेजा गया खेल मिला",
@@ -1118,7 +1607,51 @@ private val HindiStrings = AppStrings(
     exportOpenFileError = "लक्ष्य फ़ाइल नहीं खुल सकी",
     importReadFileError = "चयनित फ़ाइल नहीं पढ़ी जा सकी",
     importSuccess = { imp, skip -> "$imp नए खेल आयात किए गए ($skip पहले से मौजूद)" },
-    importInvalidJson = { msg -> "अमान्य JSON फ़ाइल: $msg" }
+    importInvalidJson = { msg -> "अमान्य JSON फ़ाइल: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "ट्यूटोरियल",
+        skipAction = "छोड़ें",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "खेल स्क्रीन",
+            body = "बाईं ओर होल्ड (सहेजा गया ब्लॉक), अगले 3 ब्लॉक, स्तर/लाइनें/समय और स्कोर/सर्वश्रेष्ठ दिखते हैं। दाईं ओर घोस्ट पीस के साथ 10×20 ग्रिड है।",
+            actionHint = "अभ्यास शुरू करने के लिए ग्रिड पर टैप करें"
+        ),
+        tryMove = TutorialStepText(
+            title = "बाएँ और दाएँ चलें",
+            body = "ब्लॉक को कॉलम दर कॉलम खिसकाने के लिए ग्रिड पर बाएँ या दाएँ स्वाइप करें।",
+            actionHint = "आज़माएँ: बाएँ या दाएँ स्वाइप करें"
+        ),
+        tryRotate = TutorialStepText(
+            title = "ब्लॉक घुमाएँ",
+            body = "ब्लॉक को 90° घड़ी की दिशा में घुमाने के लिए ग्रिड पर टैप करें।",
+            actionHint = "आज़माएँ: घुमाने के लिए ग्रिड पर टैप करें"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "नियंत्रित सॉफ्ट ड्रॉप",
+            body = "गिरने की गति बढ़ाने के लिए नीचे खींचें (जितना नीचे, उतना तेज़)। आप उंगली उठाए बिना दाएँ-बाएँ भी खिसका सकते हैं।",
+            actionHint = "आज़माएँ: नीचे की ओर खींचें"
+        ),
+        tryHold = TutorialStepText(
+            title = "होल्ड सुविधा",
+            body = "मौजूदा ब्लॉक को सहेजने और बदलने के लिए ऊपर बाएँ होल्ड बॉक्स पर टैप करें (प्रति ब्लॉक एक बार)।",
+            actionHint = "आज़माएँ: हाइलाइट किए गए होल्ड बॉक्स पर टैप करें"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "हार्ड ड्रॉप",
+            body = "ब्लॉक को तुरंत अंतिम स्थान पर सेट करने के लिए ऊपर स्वाइप करें (सेटिंग्स में चालू/बंद करें)।",
+            actionHint = "आज़माएँ: ऊपर की ओर स्वाइप करें"
+        ),
+        tryScoring = TutorialStepText(
+            title = "क्लासिक स्कोरिंग",
+            body = "1/2/3/4 लाइनें हटाने पर 40/100/300/1200 × (स्तर+1) अंक और तेज़ गिराने पर प्रति पंक्ति +1 अंक मिलते हैं। हर 10 लाइनों पर स्तर बढ़ता है!",
+            actionHint = "आज़माएँ: टेट्रिस के लिए ब्लॉक गिराएँ (ऊपर या नीचे स्वाइप करें)!"
+        ),
+        completedTitle = "खेलने के लिए तैयार!",
+        completedBody = "आप होम स्क्रीन या खेल के दौरान (?) बटन से यह ट्यूटोरियल कभी भी देख सकते हैं।",
+        finishAction = "समाप्त",
+        replayAction = "फिर से देखें"
+    )
 )
 
 private val RussianStrings = AppStrings(
@@ -1129,6 +1662,8 @@ private val RussianStrings = AppStrings(
     startOrResumeGame = "НАЧАТЬ / ПРОДОЛЖИТЬ",
     historyButton = "ИСТОРИЯ ИГР",
     settingsButton = "НАСТРОЙКИ",
+    tutorialButton = "ОБУЧЕНИЕ",
+    tutorialIconDesc = "Обучение",
     savedGameHint = { lvl, score, timer -> "Сохранение: Ур. $lvl • $score очк. • $timer" },
     currentStartLevelHint = { lvl, desc -> "Начальный уровень ${lvl.toString().padStart(2, '0')} • $desc" },
     resumeDialogTitle = "Найдено сохранение",
@@ -1205,5 +1740,49 @@ private val RussianStrings = AppStrings(
     exportOpenFileError = "Не удалось открыть файл назначения",
     importReadFileError = "Не удалось прочитать выбранный файл",
     importSuccess = { imp, skip -> "Импортировано $imp новых игр ($skip дубликатов)" },
-    importInvalidJson = { msg -> "Неверный файл JSON: $msg" }
+    importInvalidJson = { msg -> "Неверный файл JSON: $msg" },
+    tutorial = TutorialStrings(
+        headerTitle = "ОБУЧЕНИЕ",
+        skipAction = "Пропустить",
+        stepCounter = { cur, tot -> "$cur / $tot" },
+        overviewHud = TutorialStepText(
+            title = "Игровой экран",
+            body = "Слева: HOLD (фигура в запасе), 3 следующие фигуры, уровень/линии/время и счёт/рекорд. Справа — поле 10×20 с тенью приземления.",
+            actionHint = "Нажмите на поле, чтобы начать практику"
+        ),
+        tryMove = TutorialStepText(
+            title = "Движение влево и вправо",
+            body = "Проведите горизонтально по полю, чтобы сдвигать фигуру по столбцам.",
+            actionHint = "Попробуйте: свайп влево или вправо"
+        ),
+        tryRotate = TutorialStepText(
+            title = "Поворот фигуры",
+            body = "Коснитесь поля, чтобы повернуть текущую фигуру на 90° по часовой стрелке.",
+            actionHint = "Попробуйте: нажмите на поле для поворота"
+        ),
+        trySoftDrop = TutorialStepText(
+            title = "Плавное ускорение",
+            body = "Тяните вниз для ускорения падения (чем ниже, тем быстрее). Можно также сдвигать фигуру вбок, не отрывая палец.",
+            actionHint = "Попробуйте: потяните вниз по полю"
+        ),
+        tryHold = TutorialStepText(
+            title = "Функция Hold",
+            body = "Нажмите на блок HOLD слева сверху, чтобы отложить текущую фигуру и поменять её позже (раз за установку).",
+            actionHint = "Попробуйте: нажмите на выделенный блок HOLD"
+        ),
+        tryHardDrop = TutorialStepText(
+            title = "Мгновенный сброс",
+            body = "Свайп вверх мгновенно опускает и фиксирует фигуру в точке тени (настраивается в Настройках).",
+            actionHint = "Попробуйте: свайп вверх по полю"
+        ),
+        tryScoring = TutorialStepText(
+            title = "Классический подсчёт очков",
+            body = "1/2/3/4 линии дают 40/100/300/1200 × (уровень+1) очков плюс +1 за каждый ускоренный ряд. Каждые 10 линий уровень растёт!",
+            actionHint = "Попробуйте: сбросьте фигуру (вверх или вниз), чтобы сделать Тетрис!"
+        ),
+        completedTitle = "Всё готово к игре!",
+        completedBody = "Вы можете открыть это обучение в любой момент с главного экрана или кнопкой (?) во время игры.",
+        finishAction = "Готово",
+        replayAction = "Пройти снова"
+    )
 )

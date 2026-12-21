@@ -11,6 +11,7 @@ flowchart TB
     subgraph UI["Presentation Layer (Jetpack Compose)"]
         Home["HomeScreen\n(Minimal Launch Hub, Best Score, Resume/New Dialog)"]
         Settings["SettingsScreen\n(Language, Start Level 0-19, Game Options)"]
+        Tutorial["TutorialScreen\n(7-Step Interactive Sandbox & Skip)"]
         Game["GameScreen\n(Left HUD + Right 10x20 Canvas & Touch Gestures)"]
         History["HistoryScreen\n(Aggregate Stats, Match List, JSON Import/Export)"]
         I18n["AppStrings / AppLanguage\n(12 Languages + System Default / EN Fallback)"]
@@ -48,6 +49,7 @@ flowchart TB
     Game --> Haptic
     I18n -.-> Home
     I18n -.-> Settings
+    I18n -.-> Tutorial
     I18n -.-> Game
     I18n -.-> History
 ```
@@ -72,6 +74,7 @@ app/src/
 │           ├── util/                # Calibrated Android haptic feedback controller
 │           ├── home/                # Minimal Home screen & Resume/New modal
 │           ├── settings/            # Dedicated Settings screen (Language, Start Level, Options)
+│           ├── tutorial/            # Interactive 7-step sandbox tutorial (first-install & on-demand)
 │           ├── game/                # Right-aligned BoardCanvas, gestures, Pause & Game Over
 │           └── history/             # Extended stats, sorting & SAF JSON backup UI
 └── test/                            # Pure JVM JUnit 4 unit & 50-game stress test suites

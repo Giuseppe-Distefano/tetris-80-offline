@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -77,6 +78,7 @@ fun GameScreen(
     onToggleHaptics: (Boolean) -> Unit,
     onToggleGhost: (Boolean) -> Unit,
     onToggleHardDrop: (Boolean) -> Unit,
+    onOpenTutorial: () -> Unit,
     onExitToHome: () -> Unit,
     onPlayAgain: (Int) -> Unit
 ) {
@@ -272,14 +274,31 @@ fun GameScreen(
                     .fillMaxHeight(),
                 horizontalAlignment = Alignment.End
             ) {
-                // Pulsante Pausa in alto a destra
+                // Pulsanti Tutorial (?) e Pausa in alto a destra
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.End,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    IconButton(
+                        onClick = {
+                            controller.openPauseMenu()
+                            onOpenTutorial()
+                        },
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(TetrisColors.SurfaceElevated)
+                            .border(1.dp, TetrisColors.Border, RoundedCornerShape(12.dp))
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = strings.tutorialIconDesc,
+                            tint = TetrisColors.AccentCyan
+                        )
+                    }
                     IconButton(
                         onClick = { controller.openPauseMenu() },
                         modifier = Modifier
