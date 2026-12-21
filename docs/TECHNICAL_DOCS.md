@@ -9,9 +9,11 @@ The codebase follows a **Clean Layered Architecture** with a strictly pure, dete
 ```mermaid
 flowchart TB
     subgraph UI["Presentation Layer (Jetpack Compose)"]
-        Home["HomeScreen\n(Start Level 0-19, Resume/New Dialog, Options)"]
+        Home["HomeScreen\n(Minimal Launch Hub, Best Score, Resume/New Dialog)"]
+        Settings["SettingsScreen\n(Language, Start Level 0-19, Game Options)"]
         Game["GameScreen\n(Left HUD + Right 10x20 Canvas & Touch Gestures)"]
         History["HistoryScreen\n(Aggregate Stats, Match List, JSON Import/Export)"]
+        I18n["AppStrings / AppLanguage\n(12 Languages + System Default / EN Fallback)"]
         Ctrl["GameSessionController"]
     end
 
@@ -32,6 +34,7 @@ flowchart TB
     end
 
     Home --> Ctrl
+    Settings --> Prefs
     Game --> Ctrl
     History --> Room
     History --> Backup
@@ -43,6 +46,10 @@ flowchart TB
     Ctrl --> Room
     Ctrl --> Save
     Game --> Haptic
+    I18n -.-> Home
+    I18n -.-> Settings
+    I18n -.-> Game
+    I18n -.-> History
 ```
 
 ### Project Layout
@@ -60,9 +67,11 @@ app/src/
 │       │   ├── settings/            # DataStore user preferences
 │       │   └── backup/              # JSON history exporter & deduplicating importer
 │       └── ui/
-│           ├── theme/               # Modern Retro OLED palette & formatters
+│           ├── theme/               # Modern Retro OLED palette & locale-aware formatters
+│           ├── i18n/                # Type-safe Compose localization (12 languages + System/EN fallback)
 │           ├── util/                # Calibrated Android haptic feedback controller
-│           ├── home/                # Home screen & Resume/New modal
+│           ├── home/                # Minimal Home screen & Resume/New modal
+│           ├── settings/            # Dedicated Settings screen (Language, Start Level, Options)
 │           ├── game/                # Right-aligned BoardCanvas, gestures, Pause & Game Over
 │           └── history/             # Extended stats, sorting & SAF JSON backup UI
 └── test/                            # Pure JVM JUnit 4 unit & 50-game stress test suites

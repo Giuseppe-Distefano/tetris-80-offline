@@ -90,43 +90,30 @@ fun TetrisTheme(content: @Composable () -> Unit) {
 }
 
 object Formatters {
-    private val italianLocale = Locale.ITALY
-    private val numberFormat = NumberFormat.getIntegerInstance(italianLocale)
+    fun score(value: Int, locale: Locale = Locale.getDefault()): String =
+        NumberFormat.getIntegerInstance(locale).format(value)
 
-    fun score(value: Int): String = synchronized(numberFormat) {
-        numberFormat.format(value)
-    }
-
-    fun duration(totalSeconds: Int): String {
+    fun duration(totalSeconds: Int, locale: Locale = Locale.getDefault()): String {
         val safe = totalSeconds.coerceAtLeast(0)
         val hours = safe / 3600
         val minutes = (safe % 3600) / 60
         val seconds = safe % 60
         return if (hours > 0) {
-            String.format(italianLocale, "%dh %02dm %02ds", hours, minutes, seconds)
+            String.format(locale, "%dh %02dm %02ds", hours, minutes, seconds)
         } else {
-            String.format(italianLocale, "%02dm %02ds", minutes, seconds)
+            String.format(locale, "%02dm %02ds", minutes, seconds)
         }
     }
 
-    fun compactTimer(totalSeconds: Int): String {
+    fun compactTimer(totalSeconds: Int, locale: Locale = Locale.getDefault()): String {
         val safe = totalSeconds.coerceAtLeast(0)
         val minutes = safe / 60
         val seconds = safe % 60
-        return String.format(italianLocale, "%02d:%02d", minutes, seconds)
+        return String.format(locale, "%02d:%02d", minutes, seconds)
     }
 
-    fun dateTime(epochMs: Long): String {
-        val fmt = SimpleDateFormat("dd MMM yyyy • HH:mm", italianLocale)
+    fun dateTime(epochMs: Long, locale: Locale = Locale.getDefault()): String {
+        val fmt = SimpleDateFormat("dd MMM yyyy • HH:mm", locale)
         return fmt.format(Date(epochMs))
-    }
-
-    fun levelDescription(level: Int): String = when {
-        level <= 2 -> "Calmo"
-        level <= 5 -> "Moderato"
-        level <= 8 -> "Sostenuto"
-        level <= 12 -> "Veloce"
-        level <= 15 -> "Esperto"
-        else -> "Estremo"
     }
 }

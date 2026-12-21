@@ -1,5 +1,6 @@
 package com.tetris80.offline.ui.history
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.tetris80.offline.data.backup.HistoryBackupManager
 import com.tetris80.offline.data.db.MatchDao
 import com.tetris80.offline.data.db.MatchEntity
+import com.tetris80.offline.ui.i18n.LocalAppStrings
 import com.tetris80.offline.ui.theme.Formatters
 import com.tetris80.offline.ui.theme.TetrisColors
 import kotlinx.coroutines.Dispatchers
@@ -62,10 +64,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class HistorySort(val label: String) {
-    RECENT("Recenti"),
-    SCORE("Punteggio"),
-    DURATION("Durata")
+private enum class HistorySort {
+    RECENT,
+    SCORE,
+    DURATION
 }
 
 @Composable
@@ -74,6 +76,8 @@ fun HistoryScreen(
     backupManager: HistoryBackupManager,
     onBack: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    BackHandler { onBack() }
     var sort by remember { mutableStateOf(HistorySort.RECENT) }
     val matchesFlow = remember(sort) {
         when (sort) {
@@ -105,11 +109,11 @@ fun HistoryScreen(
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(json.toByteArray(Charsets.UTF_8))
-                        } ?: error("Impossibile aprire il file di destinazione")
+                        } ?: error(strings.exportOpenFileError)
                     }
                 }
                 snackbarHostState.showSnackbar(
-                    if (result.isSuccess) "Storico esportato in JSON!" else "Errore esportazione: ${result.exceptionOrNull()?.message}"
+                    if (result.isSuccess) strings.exportSuccess else strings.exportError(result.exceptionOrNull()?.message ?: "")
                 )
             }
         }
@@ -123,17 +127,17 @@ fun HistoryScreen(
                 val result = runCatching {
                     val raw = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                            ?: error("Impossibile leggere il file selezionato")
+                            ?: error(strings.importReadFileError)
                     }
                     withContext(Dispatchers.IO) { backupManager.importJson(raw) }
                 }
                 snackbarHostState.showSnackbar(
                     result.fold(
                         onSuccess = { res ->
-                            "Importate ${res.importedCount} nuove partite (${res.skippedDuplicates} già presenti)"
+                            strings.importSuccess(res.importedCount, res.skippedDuplicates)
                         },
                         onFailure = { err ->
-                            "File JSON non valido: ${err.message}"
+                            strings.importInvalidJson(err.message ?: "")
                         }
                     )
                 )
@@ -161,12 +165,12 @@ fun HistoryScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Indietro",
+                            contentDescription = strings.backContentDesc,
                             tint = TetrisColors.TextPrimary
                         )
                     }
                     Text(
-                        text = "STORICO PARTITE",
+                        text = strings.historyTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = TetrisColors.TextPrimary
                     )
@@ -176,12 +180,12 @@ fun HistoryScreen(
                     IconButton(
                         onClick = {
                             val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                            exportLauncher.launch("tetris_storico_$dateStamp.json")
+                            exportLauncher.launch("tetris_history_$dateStamp.json")
                         }
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Upload,
-                            contentDescription = "Esporta JSON",
+                            contentDescription = strings.exportJsonDesc,
                             tint = TetrisColors.AccentCyan
                         )
                     }
@@ -190,7 +194,7 @@ fun HistoryScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Download,
-                            contentDescription = "Importa JSON",
+                            contentDescription = strings.importJsonDesc,
                             tint = TetrisColors.AccentGold
                         )
                     }
@@ -212,18 +216,18 @@ fun HistoryScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    SummaryStat("RECORD", Formatters.score(bestScore), TetrisColors.AccentGold)
-                    SummaryStat("PARTITE", matches.size.toString(), TetrisColors.TextPrimary)
-                    SummaryStat("TEMPO TOT.", Formatters.duration(totalSeconds), TetrisColors.AccentCyan)
+                    SummaryStat(strings.statsBest, Formatters.score(bestScore, strings.locale), TetrisColors.AccentGold)
+                    SummaryStat(strings.statsMatches, matches.size.toString(), TetrisColors.TextPrimary)
+                    SummaryStat(strings.statsTotalTime, Formatters.duration(totalSeconds, strings.locale), TetrisColors.AccentCyan)
                 }
                 HorizontalDivider(color = TetrisColors.Border.copy(alpha = 0.7f))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    SummaryStat("LINEE TOTALI", Formatters.score(totalLines), TetrisColors.TextPrimary)
-                    SummaryStat("TETRIS (4 RIGHE)", totalTetris.toString(), TetrisColors.AccentSuccess)
-                    SummaryStat("TETRIS RATE", "$globalTetrisRate%", TetrisColors.AccentCyan)
+                    SummaryStat(strings.statsTotalLines, Formatters.score(totalLines, strings.locale), TetrisColors.TextPrimary)
+                    SummaryStat(strings.statsTetris, totalTetris.toString(), TetrisColors.AccentSuccess)
+                    SummaryStat(strings.statsTetrisRate, "$globalTetrisRate%", TetrisColors.AccentCyan)
                 }
             }
 
@@ -235,10 +239,15 @@ fun HistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 HistorySort.entries.forEach { option ->
+                    val label = when (option) {
+                        HistorySort.RECENT -> strings.sortRecent
+                        HistorySort.SCORE -> strings.sortScore
+                        HistorySort.DURATION -> strings.sortDuration
+                    }
                     FilterChip(
                         selected = sort == option,
                         onClick = { sort = option },
-                        label = { Text(option.label) },
+                        label = { Text(label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = TetrisColors.AccentCyan.copy(alpha = 0.2f),
                             selectedLabelColor = TetrisColors.AccentCyan
@@ -253,7 +262,7 @@ fun HistoryScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Nessuna partita conclusa ancora.\nCompleta una partita per registrare il punteggio!",
+                        text = strings.historyEmpty,
                         color = TetrisColors.TextSecondary,
                         fontSize = 14.sp
                     )
@@ -308,6 +317,7 @@ private fun MatchHistoryCard(
     match: MatchEntity,
     isRecord: Boolean
 ) {
+    val strings = LocalAppStrings.current
     val tetrisRate = if (match.linesCleared > 0) {
         ((match.tetrisCount * 400) / match.linesCleared).coerceAtMost(100)
     } else 0
@@ -332,7 +342,7 @@ private fun MatchHistoryCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = Formatters.score(match.score),
+                    text = Formatters.score(match.score, strings.locale),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Black,
                     fontSize = 22.sp,
@@ -342,14 +352,14 @@ private fun MatchHistoryCard(
                     Spacer(Modifier.width(8.dp))
                     Icon(
                         imageVector = Icons.Rounded.EmojiEvents,
-                        contentDescription = "Record",
+                        contentDescription = strings.statsBest,
                         tint = TetrisColors.AccentGold,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
             Text(
-                text = Formatters.duration(match.durationSeconds),
+                text = Formatters.duration(match.durationSeconds, strings.locale),
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 14.sp,
@@ -358,13 +368,19 @@ private fun MatchHistoryCard(
         }
 
         Text(
-            text = "Inizio: ${Formatters.dateTime(match.startedAtEpochMs)}",
+            text = strings.matchStartPrefix(Formatters.dateTime(match.startedAtEpochMs, strings.locale)),
             color = TetrisColors.TextSecondary,
             fontSize = 12.sp
         )
 
         Text(
-            text = "Liv. ${match.startLevel} → ${match.reachedLevel}  •  ${match.linesCleared} linee  •  ${match.tetrisCount} Tetris ($tetrisRate%)",
+            text = strings.matchDetails(
+                match.startLevel,
+                match.reachedLevel,
+                match.linesCleared,
+                match.tetrisCount,
+                tetrisRate
+            ),
             color = TetrisColors.TextSecondary,
             fontFamily = FontFamily.Monospace,
             fontSize = 11.sp

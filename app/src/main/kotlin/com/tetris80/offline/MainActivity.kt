@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,9 @@ import com.tetris80.offline.ui.game.GameScreen
 import com.tetris80.offline.ui.game.GameSessionController
 import com.tetris80.offline.ui.history.HistoryScreen
 import com.tetris80.offline.ui.home.HomeScreen
+import com.tetris80.offline.ui.i18n.LocalAppStrings
+import com.tetris80.offline.ui.i18n.stringsFor
+import com.tetris80.offline.ui.settings.SettingsScreen
 import com.tetris80.offline.ui.theme.TetrisTheme
 import com.tetris80.offline.ui.util.HapticController
 import kotlinx.coroutines.launch
@@ -29,7 +33,8 @@ import kotlinx.coroutines.launch
 private enum class AppDestination {
     HOME,
     GAME,
-    HISTORY
+    HISTORY,
+    SETTINGS
 }
 
 class MainActivity : ComponentActivity() {
@@ -70,74 +75,92 @@ class MainActivity : ComponentActivity() {
                 val savedSummary by savedGameRepository.savedSummary.collectAsState()
                 val settings by settingsRepository.settingsFlow.collectAsState(initial = UserSettings())
                 val uiScope = rememberCoroutineScope()
+                val appStrings = remember(settings.languageCode) {
+                    stringsFor(settings.selectedLanguage)
+                }
 
-                when (destination) {
-                    AppDestination.HOME -> {
-                        HomeScreen(
-                            bestScore = bestScore,
-                            savedSummary = savedSummary,
-                            settings = settings,
-                            onStartLevelChange = { lvl ->
-                                uiScope.launch { settingsRepository.setLastStartLevel(lvl) }
-                            },
-                            onStartNewGame = { lvl ->
-                                gameController.startNewGame(lvl)
-                                destination = AppDestination.GAME
-                            },
-                            onResumeSavedGame = {
-                                if (gameController.resumeSavedGame()) {
+                CompositionLocalProvider(LocalAppStrings provides appStrings) {
+                    when (destination) {
+                        AppDestination.HOME -> {
+                            HomeScreen(
+                                bestScore = bestScore,
+                                savedSummary = savedSummary,
+                                settings = settings,
+                                onStartNewGame = { lvl ->
+                                    gameController.startNewGame(lvl)
                                     destination = AppDestination.GAME
-                                } else {
-                                    gameController.startNewGame(settings.lastStartLevel)
-                                    destination = AppDestination.GAME
+                                },
+                                onResumeSavedGame = {
+                                    if (gameController.resumeSavedGame()) {
+                                        destination = AppDestination.GAME
+                                    } else {
+                                        gameController.startNewGame(settings.lastStartLevel)
+                                        destination = AppDestination.GAME
+                                    }
+                                },
+                                onOpenHistory = {
+                                    destination = AppDestination.HISTORY
+                                },
+                                onOpenSettings = {
+                                    destination = AppDestination.SETTINGS
                                 }
-                            },
-                            onOpenHistory = {
-                                destination = AppDestination.HISTORY
-                            },
-                            onToggleHaptics = { enabled ->
-                                uiScope.launch { settingsRepository.setHapticsEnabled(enabled) }
-                            },
-                            onToggleGhost = { enabled ->
-                                uiScope.launch { settingsRepository.setGhostPieceEnabled(enabled) }
-                            },
-                            onToggleHardDrop = { enabled ->
-                                uiScope.launch { settingsRepository.setHardDropEnabled(enabled) }
-                            }
-                        )
-                    }
+                            )
+                        }
 
-                    AppDestination.GAME -> {
-                        GameScreen(
-                            controller = gameController,
-                            dbBestScore = bestScore,
-                            settings = settings,
-                            hapticController = hapticController,
-                            onToggleHaptics = { enabled ->
-                                uiScope.launch { settingsRepository.setHapticsEnabled(enabled) }
-                            },
-                            onToggleGhost = { enabled ->
-                                uiScope.launch { settingsRepository.setGhostPieceEnabled(enabled) }
-                            },
-                            onToggleHardDrop = { enabled ->
-                                uiScope.launch { settingsRepository.setHardDropEnabled(enabled) }
-                            },
-                            onExitToHome = {
-                                savedGameRepository.refresh()
-                                destination = AppDestination.HOME
-                            },
-                            onPlayAgain = { startLevel ->
-                                gameController.startNewGame(startLevel)
-                            }
-                        )
-                    }
+                        AppDestination.SETTINGS -> {
+                            SettingsScreen(
+                                settings = settings,
+                                onLanguageChange = { lang ->
+                                    uiScope.launch { settingsRepository.setLanguageCode(lang.code) }
+                                },
+                                onStartLevelChange = { lvl ->
+                                    uiScope.launch { settingsRepository.setLastStartLevel(lvl) }
+                                },
+                                onToggleHaptics = { enabled ->
+                                    uiScope.launch { settingsRepository.setHapticsEnabled(enabled) }
+                                },
+                                onToggleGhost = { enabled ->
+                                    uiScope.launch { settingsRepository.setGhostPieceEnabled(enabled) }
+                                },
+                                onToggleHardDrop = { enabled ->
+                                    uiScope.launch { settingsRepository.setHardDropEnabled(enabled) }
+                                },
+                                onBack = { destination = AppDestination.HOME }
+                            )
+                        }
 
-                    AppDestination.HISTORY -> {
-                        HistoryScreen(
-                            matchDao = matchDao,
-                            backupManager = backupManager,
-                            onBack = { destination = AppDestination.HOME }
-                        )
+                        AppDestination.GAME -> {
+                            GameScreen(
+                                controller = gameController,
+                                dbBestScore = bestScore,
+                                settings = settings,
+                                hapticController = hapticController,
+                                onToggleHaptics = { enabled ->
+                                    uiScope.launch { settingsRepository.setHapticsEnabled(enabled) }
+                                },
+                                onToggleGhost = { enabled ->
+                                    uiScope.launch { settingsRepository.setGhostPieceEnabled(enabled) }
+                                },
+                                onToggleHardDrop = { enabled ->
+                                    uiScope.launch { settingsRepository.setHardDropEnabled(enabled) }
+                                },
+                                onExitToHome = {
+                                    savedGameRepository.refresh()
+                                    destination = AppDestination.HOME
+                                },
+                                onPlayAgain = { startLevel ->
+                                    gameController.startNewGame(startLevel)
+                                }
+                            )
+                        }
+
+                        AppDestination.HISTORY -> {
+                            HistoryScreen(
+                                matchDao = matchDao,
+                                backupManager = backupManager,
+                                onBack = { destination = AppDestination.HOME }
+                            )
+                        }
                     }
                 }
             }

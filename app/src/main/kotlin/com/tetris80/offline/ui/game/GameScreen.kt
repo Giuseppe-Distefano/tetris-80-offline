@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.tetris80.offline.data.settings.UserSettings
 import com.tetris80.offline.engine.Board
 import com.tetris80.offline.engine.GamePhase
+import com.tetris80.offline.ui.i18n.LocalAppStrings
 import com.tetris80.offline.ui.theme.Formatters
 import com.tetris80.offline.ui.theme.TetrisColors
 import com.tetris80.offline.ui.util.HapticController
@@ -82,6 +83,7 @@ fun GameScreen(
     val state by controller.uiState.collectAsState()
     val showPause by controller.showPauseMenu.collectAsState()
     val isNewRecord by controller.isNewRecord.collectAsState()
+    val strings = LocalAppStrings.current
 
     val currentDbBest by rememberUpdatedState(dbBestScore)
     val currentSettings by rememberUpdatedState(settings)
@@ -165,7 +167,7 @@ fun GameScreen(
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = "HOLD",
+                            text = strings.hudHold,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (holdAvailable) TetrisColors.AccentCyan else TetrisColors.TextSecondary
                         )
@@ -195,7 +197,7 @@ fun GameScreen(
                     }
 
                     // Card Prossimi 3 Blocchi
-                    HudCard(title = "PROSSIMI") {
+                    HudCard(title = strings.hudNext) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -217,23 +219,23 @@ fun GameScreen(
                     }
 
                     // Card Livello, Linee e Timer Effettivo
-                    HudCard(title = "STATO") {
+                    HudCard(title = strings.hudStatus) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            HudMiniStat(label = "LIV", value = state.currentLevel.toString())
-                            HudMiniStat(label = "LINEE", value = state.linesCleared.toString())
+                            HudMiniStat(label = strings.hudLevelShort, value = state.currentLevel.toString())
+                            HudMiniStat(label = strings.hudLinesShort, value = state.linesCleared.toString())
                             HudMiniStat(
-                                label = "TEMPO",
-                                value = Formatters.compactTimer(state.durationSeconds)
+                                label = strings.hudTimeShort,
+                                value = Formatters.compactTimer(state.durationSeconds, strings.locale)
                             )
                         }
                     }
                 }
 
                 // In basso a sinistra: Punteggio Attuale e Miglior Risultato di sempre
-                HudCard(title = "PUNTEGGIO") {
+                HudCard(title = strings.hudScore) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = Formatters.score(state.score),
+                            text = Formatters.score(state.score, strings.locale),
                             color = TetrisColors.AccentCyan,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Black,
@@ -243,13 +245,13 @@ fun GameScreen(
                         HorizontalDivider(color = TetrisColors.Border, thickness = 1.dp)
                         Column {
                             Text(
-                                text = "RECORD",
+                                text = strings.hudBest,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = TetrisColors.AccentGold
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = Formatters.score(displayedBest),
+                                text = Formatters.score(displayedBest, strings.locale),
                                 color = TetrisColors.TextPrimary,
                                 fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold,
@@ -288,7 +290,7 @@ fun GameScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Pause,
-                            contentDescription = "Pausa",
+                            contentDescription = strings.pauseContentDesc,
                             tint = TetrisColors.TextPrimary
                         )
                     }
@@ -566,6 +568,7 @@ private fun PauseOverlay(
     onAbandonAndSave: () -> Unit,
     onAbandonWithoutSaving: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -583,7 +586,7 @@ private fun PauseOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "PAUSA",
+                text = strings.pauseTitle,
                 style = MaterialTheme.typography.headlineLarge,
                 color = TetrisColors.TextPrimary,
                 fontSize = 24.sp
@@ -598,7 +601,7 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Riprendi partita", fontWeight = FontWeight.Bold)
+                Text(strings.resumeGame, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
@@ -610,7 +613,7 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.Save, contentDescription = null, tint = TetrisColors.AccentCyan)
                 Spacer(Modifier.width(8.dp))
-                Text("Abbandona e salva stato", color = TetrisColors.TextPrimary)
+                Text(strings.abandonAndSave, color = TetrisColors.TextPrimary)
             }
 
             OutlinedButton(
@@ -623,14 +626,14 @@ private fun PauseOverlay(
             ) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Abbandona senza salvare")
+                Text(strings.abandonWithoutSaving)
             }
 
             HorizontalDivider(color = TetrisColors.Border, modifier = Modifier.padding(vertical = 4.dp))
 
-            CompactToggleRow("Vibrazione", settings.hapticsEnabled, onToggleHaptics)
-            CompactToggleRow("Ghost Piece", settings.ghostPieceEnabled, onToggleGhost)
-            CompactToggleRow("Hard Drop (swipe su)", settings.hardDropEnabled, onToggleHardDrop)
+            CompactToggleRow(strings.pauseHapticsToggle, settings.hapticsEnabled, onToggleHaptics)
+            CompactToggleRow(strings.pauseGhostToggle, settings.ghostPieceEnabled, onToggleGhost)
+            CompactToggleRow(strings.pauseHardDropToggle, settings.hardDropEnabled, onToggleHardDrop)
         }
     }
 }
@@ -668,6 +671,7 @@ private fun GameOverOverlay(
     onPlayAgain: () -> Unit,
     onExitToHome: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -689,7 +693,7 @@ private fun GameOverOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "GAME OVER",
+                text = strings.gameOverTitle,
                 style = MaterialTheme.typography.headlineLarge,
                 color = TetrisColors.AccentDanger,
                 fontSize = 26.sp
@@ -697,7 +701,7 @@ private fun GameOverOverlay(
 
             if (isNewRecord) {
                 Text(
-                    text = "NUOVO RECORD PERSONALE!",
+                    text = strings.newPersonalRecord,
                     color = TetrisColors.AccentGold,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
@@ -706,7 +710,7 @@ private fun GameOverOverlay(
             }
 
             Text(
-                text = Formatters.score(score),
+                text = Formatters.score(score, strings.locale),
                 color = TetrisColors.AccentCyan,
                 fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Black,
@@ -722,11 +726,11 @@ private fun GameOverOverlay(
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                HudMiniStat("RECORD", Formatters.score(bestScore))
-                HudMiniStat("TEMPO EFFETTIVO", Formatters.duration(durationSeconds))
-                HudMiniStat("LIVELLO", "$startLevel → $reachedLevel")
-                HudMiniStat("LINEE", linesCleared.toString())
-                HudMiniStat("TETRIS (4 RIGHE)", tetrisCount.toString())
+                HudMiniStat(strings.hudBest, Formatters.score(bestScore, strings.locale))
+                HudMiniStat(strings.effectiveTimeLabel, Formatters.duration(durationSeconds, strings.locale))
+                HudMiniStat(strings.levelLabel, "$startLevel → $reachedLevel")
+                HudMiniStat(strings.linesLabel, linesCleared.toString())
+                HudMiniStat(strings.tetrisLabel, tetrisCount.toString())
             }
 
             Spacer(Modifier.height(4.dp))
@@ -738,7 +742,7 @@ private fun GameOverOverlay(
                     .height(50.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Gioca ancora", fontWeight = FontWeight.Bold)
+                Text(strings.playAgain, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
@@ -748,7 +752,7 @@ private fun GameOverOverlay(
                     .height(48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Torna al menu", color = TetrisColors.TextPrimary)
+                Text(strings.backToMenu, color = TetrisColors.TextPrimary)
             }
         }
     }

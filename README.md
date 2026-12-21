@@ -1,6 +1,6 @@
 # Tetris '80 — Offline Android Edition
 
-**Release Version:** `0.0.4`  
+**Release Version:** `0.0.5`  
 **Platform:** Android 8.0+ (API 26–35) • 100% Offline • Native Kotlin & Jetpack Compose
 
 > [!IMPORTANT]
@@ -39,7 +39,9 @@ Designed for personal sideloading (`~1.2 MB` release APK), it requires no intern
 - **Emergency Background Auto-Save:** Automatically pauses and atomically snapshots an active game if a call arrives, the screen locks, or Android backgrounds the app.
 - **Completed-Match History & Extended Stats:** Records only finished games (*Game Over*) in local SQLite (Room), tracking **start date/time**, **effective active gameplay duration in seconds** (excluding pauses and saved breaks), score, start/reached levels, lines cleared, and *Tetris* count/rate.
 - **Local JSON Backup (Export / Import):** Export and re-import your match history with automatic duplicate detection—ideal for switching phones without cloud sync.
-- **Calibrated Haptic Feedback & Optional Ghost Piece:** Toggleable directly from Home or the Pause menu.
+- **Calibrated Haptic Feedback & Optional Ghost Piece:** Toggleable from the dedicated **Settings** screen or the in-game Pause menu.
+- **Minimal Home & Dedicated Settings Screen:** Home stays focused on Play, Best Score, History, and Settings; Language, Starting Level (`0–19`), and Game Options live in a clean Settings section.
+- **Multi-Language Support (12 Languages):** Automatically follows the device language (falling back to English if unsupported) with instant in-app switching across English, Italiano, Español, Français, Deutsch, Português, 中文 (简体), 日本語, 한국어, العربية, हिन्दी, and Русский.
 
 ---
 

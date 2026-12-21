@@ -44,6 +44,7 @@ The suite covers:
 - All 7 tetromino geometries, horizontal edge wall-kicks, row compaction, and ghost-piece projection (`RotationAndCollisionTest`)
 - 500 ms lock delay, move-reset cap, step-reset on ledge drops, progressive soft-drop speed & points, Hold piece swap/turn-lock, and active gameplay timer (`LockDelayAndTimerTest`, `EngineStressAndEdgeCaseTest`)
 - Touch gesture classification: swipe-up Hard Drop, progressive-speed Soft Drop, and combined Soft Drop + lateral slide without lifting the finger (`TouchGestureClassifierTest`)
+- Multi-language locale resolution, system default detection, English fallback, and string table completeness across all 12 supported languages (`AppLanguageTest`)
 - 50-game randomized fuzz stress test with mid-game pause and snapshot save/restore round-trips (`EngineStressAndEdgeCaseTest`)
 - Atomic saved-game persistence, corrupted JSON recovery, Game-Over-only history recording, emergency background autosave, and deduplicated JSON backup import/export (`PersistenceAndBackupTest`, `GameSessionControllerTest`)
 
